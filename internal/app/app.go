@@ -36,11 +36,17 @@ const (
 	KeyCtrlK
 	KeyCtrlP
 	KeyCtrlN
+	KeyMousePress
+	KeyWheelUp
+	KeyWheelDown
 )
 
 type Key struct {
-	Type KeyType
-	Rune rune
+	Type   KeyType
+	Rune   rune
+	X      int // mouse: 1-tabanlı sütun
+	Y      int // mouse: 1-tabanlı satır
+	Button int // mouse: 0 sol, 1 orta, 2 sağ
 }
 
 type App struct {

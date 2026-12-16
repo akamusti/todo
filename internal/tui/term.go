@@ -2,7 +2,9 @@ package tui
 
 import (
 	"bufio"
+	"fmt"
 	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
 	"os"
 	"os/signal"
@@ -92,6 +94,8 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 			return todoapp.Key{Type: todoapp.KeyEsc}, true
 		}
 		var seq []byte
+		isMouse := false
+		release := false
 		for {
 			if k.r.Buffered() == 0 && !waitReadable(k.fd, 25) {
 				break
@@ -101,12 +105,29 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 				break
 			}
 			seq = append(seq, c)
+			if len(seq) == 1 && c == '<' {
+				isMouse = true
+				continue
+			}
+			if isMouse {
+				if c == 'M' || c == 'm' {
+					release = c == 'm'
+					break
+				}
+				if len(seq) > 24 {
+					break
+				}
+				continue
+			}
 			if (c >= 'A' && c <= 'Z') || c == '~' || c == 'Z' {
 				break
 			}
 			if len(seq) > 6 {
 				break
 			}
+		}
+		if isMouse {
+			return parseMouseSeq(seq, release, k)
 		}
 		s := string(seq)
 		switch {
@@ -169,14 +190,14 @@ func Run(store *store.Store) int {
 	fd := os.Stdin.Fd()
 	old, ok := makeRaw(fd)
 	out := bufio.NewWriter(os.Stdout)
-	out.WriteString("\033[?1049h\033[?25l")
+	out.WriteString("\033[?1049h\033[?25l\033[?1000h\033[?1002h\033[?1006h")
 	out.Flush()
 
 	app := todoapp.NewApp(store)
 	reader := &keyReader{r: bufio.NewReader(os.Stdin), fd: int(os.Stdin.Fd())}
 
 	defer func() {
-		out.WriteString("\033[?25h\033[?1049l")
+		out.WriteString("\033[?1006l\033[?1002l\033[?1000l\033[?25h\033[?1049l")
 		out.Flush()
 		if ok && old != nil {
 			restoreTerm(fd, old)
@@ -217,7 +238,11 @@ func Run(store *store.Store) int {
 			if !okRead {
 				return 0
 			}
-			app.HandleKey(k)
+			if k.Type == todoapp.KeyMousePress || k.Type == todoapp.KeyWheelUp || k.Type == todoapp.KeyWheelDown {
+				handleMouse(app, k, w, h)
+			} else {
+				app.HandleKey(k)
+			}
 		case <-winchCh:
 			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
 		case <-termCh:
@@ -225,4 +250,91 @@ func Run(store *store.Store) int {
 		}
 	}
 	return 0
+}
+
+// parseMouseSeq: "<b;x;yM" gövdesini fare olayına çevirir.
+func parseMouseSeq(seq []byte, release bool, k *keyReader) (todoapp.Key, bool) {
+	if release {
+		return k.next() // bırakma olayı yoksayılır
+	}
+	body := strings.TrimSuffix(string(seq[1:]), "M")
+	parts := strings.Split(body, ";")
+	if len(parts) != 3 {
+		return todoapp.Key{Type: todoapp.KeyEsc}, true
+	}
+	var b, x, y int
+	if _, err := fmt.Sscanf(parts[0], "%d", &b); err != nil {
+		return todoapp.Key{Type: todoapp.KeyEsc}, true
+	}
+	if _, err := fmt.Sscanf(parts[1], "%d", &x); err != nil {
+		return todoapp.Key{Type: todoapp.KeyEsc}, true
+	}
+	if _, err := fmt.Sscanf(parts[2], "%d", &y); err != nil {
+		return todoapp.Key{Type: todoapp.KeyEsc}, true
+	}
+	if b&64 != 0 { // tekerlek biti
+		if b&1 == 0 {
+			return todoapp.Key{Type: todoapp.KeyWheelUp, X: x, Y: y}, true
+		}
+		return todoapp.Key{Type: todoapp.KeyWheelDown, X: x, Y: y}, true
+	}
+	return todoapp.Key{Type: todoapp.KeyMousePress, X: x, Y: y, Button: b & 3}, true
+}
+
+// handleMouse: tıklama/tekerlek olaylarını uygulama eylemine çevirir.
+func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
+	switch k.Type {
+	case todoapp.KeyWheelDown:
+		for i := 0; i < 3; i++ {
+			a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: 'j'})
+		}
+		return
+	case todoapp.KeyWheelUp:
+		for i := 0; i < 3; i++ {
+			a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: 'k'})
+		}
+		return
+	case todoapp.KeyMousePress:
+		if a.Dashboard || a.InputMode != "" || a.PaletteOpen || a.ShowHelp ||
+			a.ShowWhichKey || a.ShowSettings || a.ConfirmDelete {
+			return
+		}
+		cx, cy := k.X-1, k.Y-1
+		setFilter := func(m int) {
+			if a.FilterMode != m {
+				a.FilterMode = m
+				a.Cursor, a.Offset = 0, 0
+				a.Say(i18n.S.FilterMsgs[m])
+			}
+		}
+		if cy == 0 { // sekme çubuğu
+			total, active, done := counts(a)
+			cnt := []int{total, active, done}
+			icons := []string{"●", "○", "✓"}
+			x := 0
+			for i, name := range i18n.S.Modes {
+				label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
+				width := dispLen(label) + 2
+				if cx >= x && cx < x+width {
+					setFilter(i)
+					return
+				}
+				x += width
+			}
+			return
+		}
+		if cx < sideW { // sidebar filtre satırları (ekran satırı 4,5,6)
+			if cy >= 4 && cy <= 6 {
+				setFilter(cy - 4)
+			}
+			return
+		}
+		// görev listesi: satır 2'den itibaren
+		if cy >= 2 {
+			pos := a.Offset + (cy - 2)
+			if pos >= 0 && pos < len(a.Visible()) {
+				a.Cursor = pos
+			}
+		}
+	}
 }

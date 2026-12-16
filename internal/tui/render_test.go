@@ -324,3 +324,60 @@ func TestSidebarStatsVisibleAtSmallHeight(t *testing.T) {
 		t.Fatalf("h=18'de istatistik görünmeliydi:\n%s", joined)
 	}
 }
+
+func TestMouseReaderSequences(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	kr := &keyReader{r: bufio.NewReader(r), fd: int(r.Fd())}
+
+	_, _ = w.WriteString("\x1b[<0;10;5M")
+	k, ok := kr.next()
+	if !ok || k.Type != todoapp.KeyMousePress || k.X != 10 || k.Y != 5 || k.Button != 0 {
+		t.Fatalf("sol tıklama: %+v ok=%v", k, ok)
+	}
+	_, _ = w.WriteString("\x1b[<65;3;4M")
+	k, ok = kr.next()
+	if !ok || k.Type != todoapp.KeyWheelDown {
+		t.Fatalf("tekerlek aşağı: %+v ok=%v", k, ok)
+	}
+	// Bırakma (release) yoksayılmalı, sonraki tuş okunmalı
+	_, _ = w.WriteString("\x1b[<0;10;5mj")
+	k, ok = kr.next()
+	if !ok || k.Type != todoapp.KeyRune || k.Rune != 'j' {
+		t.Fatalf("release sonrası j: %+v ok=%v", k, ok)
+	}
+	_ = w.Close()
+}
+
+func TestHandleMouseClicks(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyWheelDown}, 110, 28)
+	if a.Cursor != 2 {
+		t.Fatalf("tekerlek aşağı imleci sona taşımalıydı, %d", a.Cursor)
+	}
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyWheelUp}, 110, 28)
+	if a.Cursor != 0 {
+		t.Fatalf("tekerlek yukarı başa almalıydı (3 adım), %d", a.Cursor)
+	}
+	// Görev satırına tıklama (ekran satırı 3 -> ikinci görev)
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 40, Y: 4, Button: 0}, 110, 28)
+	if a.Cursor != 1 {
+		t.Fatalf("satır tıklaması imleci taşımalıydı, %d", a.Cursor)
+	}
+	// Sekme çubuğunda ikinci sekmeye tıklama (Aktif)
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 20, Y: 1, Button: 0}, 110, 28)
+	if a.FilterMode != 1 {
+		t.Fatalf("sekme tıklaması filtreyi Aktif yapmalıydı, %d", a.FilterMode)
+	}
+	// Sidebar'da üçüncü filtre satırına tıklama (Bitti, ekran satırı 7)
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 5, Y: 7, Button: 0}, 110, 28)
+	if a.FilterMode != 2 {
+		t.Fatalf("sidebar tıklaması filtreyi Bitti yapmalıydı, %d", a.FilterMode)
+	}
+}
