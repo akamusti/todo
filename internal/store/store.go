@@ -162,11 +162,17 @@ func (s *Store) Save() error {
 	if err != nil {
 		return err
 	}
-	tmp := s.Path + ".tmp"
+	// Symlink verilmişse linkin kendisini değil hedefi değiştir
+	// (dotfiles düzeni bozulmasın).
+	target := s.Path
+	if resolved, err := filepath.EvalSymlinks(s.Path); err == nil {
+		target = resolved
+	}
+	tmp := target + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, s.Path); err != nil {
+	if err := os.Rename(tmp, target); err != nil {
 		_ = os.Remove(tmp)
 		return err
 	}

@@ -149,3 +149,28 @@ func TestLockExclusive(t *testing.T) {
 	}
 	s2.Unlock()
 }
+
+func TestSavePreservesSymlink(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "gercek.json")
+	if err := os.WriteFile(real, []byte("[]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "link.json")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(link)
+	s.Tasks = append(s.Tasks, Task{Text: "baglanti testi"})
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.Readlink(link)
+	if err != nil || got != real {
+		t.Fatalf("symlink korunmalıydı: %q err=%v", got, err)
+	}
+	data, _ := os.ReadFile(real)
+	if !strings.Contains(string(data), "baglanti testi") {
+		t.Fatalf("hedef dosyaya yazılmalıydı: %s", data)
+	}
+}
