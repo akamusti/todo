@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"github.com/akamusti/todo/internal/store"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -100,4 +101,34 @@ func TestCLIOddArgs(t *testing.T) {
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return Run(argv, out, errb)
+}
+
+func TestFileFlagPositions(t *testing.T) {
+	dir := t.TempDir()
+	f1 := filepath.Join(dir, "one.json")
+	f2 := filepath.Join(dir, "two.json")
+	var out, errb bytes.Buffer
+
+	// Komuttan hemen sonra --file: çalışmalı (hedef f2)
+	if code := Run([]string{"add", "--file", f2, "ikinci dosya"}, &out, &errb); code != 0 {
+		t.Fatalf("add --file sonrası: code=%d err=%q", code, errb.String())
+	}
+	if st := store.NewStore(f2); len(st.Tasks) == 0 || st.Tasks[len(st.Tasks)-1].Text != "ikinci dosya" {
+		t.Fatalf("görev f2'ye gitmeliydi: %+v", st.Tasks)
+	}
+
+	// Metnin ortasındaki --file bayrak DEĞİL, görev metni olmalı
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--file", f1, "add", "buy", "--file", "milk"}, &out, &errb); code != 0 {
+		t.Fatalf("metin --file: code=%d err=%q", code, errb.String())
+	}
+	st := store.NewStore(f1)
+	last := st.Tasks[len(st.Tasks)-1].Text
+	if last != "buy --file milk" {
+		t.Fatalf("metin bozuldu: %q", last)
+	}
+	if _, err := os.Stat("milk"); err == nil {
+		t.Fatal("'milk' dosyası oluştu: --file metinde bayrak sanılmış")
+	}
 }

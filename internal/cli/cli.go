@@ -19,18 +19,32 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	i18n.SetLang(config.Current.Lang)
 	theme.SetTheme(config.Current.Theme)
 
-	// --file'ı argümanların her yerinden ayıkla (todo --file X add y / todo add y --file X)
+	// --file yalnızca komut öncesi veya komuttan hemen sonra bayrak sayılır;
+	// görev metninin içindeki "--file" metin olarak kalır.
 	file := ""
 	var args []string
+	commandSeen := false
+	afterCommand := false
 	for i := 0; i < len(argv); i++ {
 		a := argv[i]
-		if a == "--file" && i+1 < len(argv) {
+		eligible := !commandSeen || afterCommand
+		if eligible && a == "--file" && i+1 < len(argv) {
 			file = argv[i+1]
 			i++
-		} else if strings.HasPrefix(a, "--file=") {
+			afterCommand = false
+			continue
+		}
+		if eligible && strings.HasPrefix(a, "--file=") {
 			file = strings.TrimPrefix(a, "--file=")
+			afterCommand = false
+			continue
+		}
+		args = append(args, a)
+		if !commandSeen {
+			commandSeen = true
+			afterCommand = true
 		} else {
-			args = append(args, a)
+			afterCommand = false
 		}
 	}
 	store := storepkg.NewStore(file)
