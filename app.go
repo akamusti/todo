@@ -48,6 +48,7 @@ type App struct {
 	Offset             int
 	FilterMode         int
 	Query              string
+	PrevQuery          string // arama iptalinde geri yüklenecek sorgu
 	Count              string // vim sayı öneki, örn "12j"
 	Pending            string // bekleyen tuş: "g" veya "d"
 	InputMode          string // "", "add", "edit", "search"
@@ -283,6 +284,9 @@ func (a *App) CycleFilter() {
 }
 
 func (a *App) StartInput(mode, initial string) {
+	if mode == "search" {
+		a.PrevQuery = a.Query
+	}
 	a.InputMode = mode
 	a.InputText = []rune(initial)
 	a.InputPos = len(a.InputText)
@@ -357,8 +361,8 @@ func (a *App) HandleInputKey(k Key) {
 		return
 	case KeyEsc, KeyCtrlC:
 		if a.InputMode == "search" {
-			a.Query = ""
-			a.Cursor = 0
+			a.Query = a.PrevQuery
+			a.ClampCursor()
 		}
 		a.InputMode = ""
 		a.Say("")

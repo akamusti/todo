@@ -370,6 +370,26 @@ func TestSearchNavWrapsAround(t *testing.T) {
 	}
 }
 
+func TestSearchCancelRestoresQuery(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.Query = "bir"
+	a.HandleKey(keyR('/'))
+	a.HandleKey(Key{Type: KeyCtrlU})
+	typeText(a, "iki")
+	if a.Query != "iki" {
+		t.Fatalf("canlı arama query=%q", a.Query)
+	}
+	a.HandleKey(Key{Type: KeyEsc})
+	if a.Query != "bir" {
+		t.Fatalf("Esc eski aramayı geri getirmeliydi, query=%q", a.Query)
+	}
+	if a.InputMode != "" {
+		t.Fatal("input kapanmalıydı")
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
