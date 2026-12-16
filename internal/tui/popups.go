@@ -1,0 +1,245 @@
+package tui
+
+import (
+	"fmt"
+	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/config"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/theme"
+	"strings"
+)
+
+// --- Popup'lar (snacks tarzı yüzen pencereler) ---
+
+func floatBox(c *canvas, w, h, fw, fh int, borderColor, title string) (ix, iy, iw, ih int) {
+	if fw > w {
+		fw = w
+	}
+	if fw < 4 {
+		fw = 4
+	}
+	if fh > h {
+		fh = h
+	}
+	if fh < 3 {
+		fh = 3
+	}
+	x := (w - fw) / 2
+	y := (h - fh) / 2
+	if x < 0 {
+		x = 0
+	}
+	if y < 0 {
+		y = 0
+	}
+	// Gölge (sağ-alt tarafa koyu blok)
+	for yy := y; yy < y+fh && yy < h; yy++ {
+		c.put(yy, x+1, theme.TH.BgDarkBg+repeat(" ", fw)+theme.Reset)
+	}
+	// Zemin
+	for yy := y; yy < y+fh && yy < h; yy++ {
+		c.put(yy, x, theme.TH.FloatBg+repeat(" ", fw)+theme.Reset)
+	}
+	bc := borderColor
+	c.put(y, x, bc+"╭"+repeat("─", fw-2)+"╮"+theme.Reset)
+	for yy := y + 1; yy < y+fh-1; yy++ {
+		c.put(yy, x, bc+"│"+theme.Reset)
+		c.put(yy, x+fw-1, bc+"│"+theme.Reset)
+	}
+	c.put(y+fh-1, x, bc+"╰"+repeat("─", fw-2)+"╯"+theme.Reset)
+	if title != "" {
+		c.put(y, x+2, bc+theme.Bold+" "+title+" "+theme.Reset)
+	}
+	return x + 1, y + 1, fw - 2, fh - 2
+}
+
+func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
+	title := i18n.S.InputEditTitle
+	if app.InputMode == "add" {
+		title = i18n.S.InputNewTitle
+	}
+	fw := 62
+	if w-8 < fw {
+		fw = w - 8
+	}
+	ix, iy, _, _ := floatBox(c, w, h, fw, 7, theme.TH.Blue, title)
+	c.put(iy+1, ix+1, theme.TH.Blue+theme.Bold+"› "+theme.Reset)
+	c.put(iy+1, ix+3, theme.TH.Fg+string(app.InputText)+theme.Reset)
+	c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.InputHint+theme.Reset)
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+app.InputPos))
+	c.b.WriteString("\033[?25h")
+}
+
+func drawSearchFloat(c *canvas, app *todoapp.App, w, h int) {
+	fw := 54
+	if w-8 < fw {
+		fw = w - 8
+	}
+	ix, iy, _, _ := floatBox(c, w, h, fw, 5, theme.TH.Magenta, i18n.S.SearchTitle)
+	c.put(iy+1, ix+1, theme.TH.Magenta+theme.Bold+"/ "+theme.Reset)
+	c.put(iy+1, ix+3, theme.TH.Fg+string(app.InputText)+theme.Reset)
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+app.InputPos))
+	c.b.WriteString("\033[?25h")
+}
+
+func drawConfirmFloat(c *canvas, app *todoapp.App, w, h int) {
+	fw := 46
+	if w-8 < fw {
+		fw = w - 8
+	}
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 7, theme.TH.Red, i18n.S.ConfirmTitle)
+	text := i18n.S.ConfirmText
+	if cur, ok := app.Current(); ok {
+		text = disp(cur.Task.Text, iw-4)
+	}
+	c.put(iy+1, ix+1, theme.TH.Fg+text+theme.Reset)
+	c.put(iy+3, ix+1, theme.TH.Green+theme.Bold+i18n.S.ConfirmYes+theme.Reset+"   "+theme.TH.Muted+i18n.S.ConfirmNo+theme.Reset)
+}
+
+func drawWhichKey(c *canvas, w, h int) {
+	fw := 68
+	if w-8 < fw {
+		fw = w - 8
+	}
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 11, theme.TH.Magenta, "which-key")
+	cols := [][2]string{
+		{i18n.S.WK1Title, joinLines(i18n.S.WK1)},
+		{i18n.S.WK2Title, joinLines(i18n.S.WK2)},
+		{i18n.S.WK3Title, joinLines(i18n.S.WK3)},
+	}
+	colW := iw / 3
+	for ci, col := range cols {
+		x := ix + ci*colW + 1
+		c.put(iy, x, theme.TH.Blue+theme.Bold+col[0]+theme.Reset)
+		for li, line := range strings.Split(col[1], "\n") {
+			c.put(iy+1+li, x, theme.TH.Fg+disp(line, colW-1)+theme.Reset)
+		}
+	}
+	c.put(iy+6, ix+1, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
+}
+
+func drawPalette(c *canvas, app *todoapp.App, w, h int) {
+	fw := 58
+	if w-8 < fw {
+		fw = w - 8
+	}
+	acts := app.PaletteActions()
+	maxShow := 9
+	if h < 17 {
+		maxShow = h - 6
+		if maxShow < 3 {
+			maxShow = 3
+		}
+	}
+	fh := 4 + maxShow + 1
+	ix, iy, iw, _ := floatBox(c, w, h, fw, fh, theme.TH.Yellow, i18n.S.PaletteTitle)
+	c.put(iy, ix+1, theme.TH.Yellow+theme.Bold+"> "+theme.Reset)
+	c.put(iy, ix+3, theme.TH.Fg+string(app.PaletteQuery)+theme.Reset)
+	c.put(iy+1, ix+1, theme.TH.Border+repeat("─", iw-2)+theme.Reset)
+	start := 0
+	if app.PaletteIndex >= maxShow {
+		start = app.PaletteIndex - maxShow + 1
+	}
+	for i := 0; i < maxShow; i++ {
+		idx := start + i
+		if idx >= len(acts) {
+			break
+		}
+		act := acts[idx]
+		yy := iy + 2 + i
+		if idx == app.PaletteIndex {
+			c.put(yy, ix+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight("› "+act.Title, iw-9)+theme.Reset)
+			c.put(yy, ix+iw-8, theme.TH.Cyan+act.Hint+theme.Reset)
+		} else {
+			c.put(yy, ix+1, theme.TH.Fg+"  "+act.Title+theme.Reset)
+			c.put(yy, ix+iw-8, theme.TH.Muted+act.Hint+theme.Reset)
+		}
+	}
+	if len(acts) == 0 {
+		c.put(iy+2, ix+1, theme.TH.Muted+i18n.S.PaletteNoRes+theme.Reset)
+	}
+	c.put(iy+2+maxShow, ix+1, theme.TH.Muted+i18n.S.PaletteFoot+theme.Reset)
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+1, ix+4+len(app.PaletteQuery)))
+	c.b.WriteString("\033[?25h")
+}
+
+func drawHelpFloat(c *canvas, w, h int) {
+	fw := 62
+	if w-8 < fw {
+		fw = w - 8
+	}
+	fh := len(i18n.S.HelpLines) + 5
+	if fh > h-2 {
+		fh = h - 2
+	}
+	ix, iy, _, _ := floatBox(c, w, h, fw, fh, theme.TH.Blue, i18n.S.HelpTitle)
+	y := iy
+	for _, line := range i18n.S.HelpLines {
+		if y >= iy+fh-3 {
+			break
+		}
+		c.put(y, ix+2, theme.TH.Fg+disp(line, fw-6)+theme.Reset)
+		y++
+	}
+	c.put(iy+fh-3, ix+2, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
+}
+
+func drawToast(c *canvas, app *todoapp.App, w, h int) {
+	msg := disp(app.Message, w-10)
+	tw := dispLen(msg) + 6
+	if tw < 14 {
+		tw = 14
+	}
+	if tw > w-4 {
+		tw = w - 4
+	}
+	x := w - tw - 1
+	y := h - 6
+	if y < 0 {
+		y = 0
+	}
+	bc := theme.TH.Green
+	c.put(y, x, bc+"╭"+repeat("─", tw-2)+"╮"+theme.Reset)
+	c.put(y+1, x, bc+"│"+theme.Reset)
+	c.put(y+1, x+1, theme.TH.Green+"✓ "+msg+theme.Reset)
+	c.put(y+1, x+tw-1, bc+"│"+theme.Reset)
+	c.put(y+2, x, bc+"╰"+repeat("─", tw-2)+"╯"+theme.Reset)
+}
+
+func joinLines(lines []string) string { return strings.Join(lines, "\n") }
+
+func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
+	fw := 52
+	if w-8 < fw {
+		fw = w - 8
+	}
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 9, theme.TH.Blue, i18n.S.SettingsTitle)
+	langName := "Türkçe"
+	if i18n.LangCode() == "en" {
+		langName = "English"
+	}
+	themeName := i18n.S.ThemeNight
+	if config.Current.Theme == "day" {
+		themeName = i18n.S.ThemeDay
+	}
+	rows := [][2]string{
+		{i18n.S.SettingLang, langName},
+		{i18n.S.SettingTheme, themeName},
+		{i18n.S.SettingClose, ""},
+	}
+	for i, r := range rows {
+		yy := iy + 1 + i
+		label := "  " + r[0]
+		val := r[1]
+		if i == app.SettingsIndex {
+			line := padRight("› "+r[0], iw-dispLen(val)-4) + val
+			c.put(yy, ix+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, iw-2)+theme.Reset)
+		} else {
+			c.put(yy, ix+1, theme.TH.Fg+label+theme.Reset)
+			if val != "" {
+				c.put(yy, ix+iw-2-dispLen(val), theme.TH.Cyan+val+theme.Reset)
+			}
+		}
+	}
+	c.put(iy+5, ix+1, theme.TH.Muted+i18n.S.SettingsHint+theme.Reset)
+}

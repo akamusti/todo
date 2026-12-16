@@ -1,7 +1,9 @@
-package main
+package app
 
 import (
 	"fmt"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/store"
 	"strings"
 )
 
@@ -14,23 +16,23 @@ type PaletteAction struct {
 
 func allPaletteActions() []PaletteAction {
 	return []PaletteAction{
-		{S.PALAdd, "i", "add"},
-		{S.PALEdit, "e", "edit"},
-		{S.PALToggle, "Space", "toggle"},
-		{S.PALDelete, "dd", "delete"},
-		{S.PALPriority, "p", "priority"},
-		{S.PALFilterPre + S.Modes[0], "Tab", "filter0"},
-		{S.PALFilterPre + S.Modes[1], "Tab", "filter1"},
-		{S.PALFilterPre + S.Modes[2], "Tab", "filter2"},
-		{S.PALTop, "gg", "top"},
-		{S.PALBottom, "G", "bottom"},
-		{S.PALSearch, "/", "search"},
-		{S.PALHelp, "?", "help"},
-		{S.PALWhichKey, "w", "whichkey"},
-		{S.PALClear, "", "clear"},
-		{S.PALDashboard, "", "dashboard"},
-		{S.PALSettings, ",", "settings"},
-		{S.PALQuit, "q", "quit"},
+		{i18n.S.PALAdd, "i", "add"},
+		{i18n.S.PALEdit, "e", "edit"},
+		{i18n.S.PALToggle, "Space", "toggle"},
+		{i18n.S.PALDelete, "dd", "delete"},
+		{i18n.S.PALPriority, "p", "priority"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[0], "Tab", "filter0"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[1], "Tab", "filter1"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[2], "Tab", "filter2"},
+		{i18n.S.PALTop, "gg", "top"},
+		{i18n.S.PALBottom, "G", "bottom"},
+		{i18n.S.PALSearch, "/", "search"},
+		{i18n.S.PALHelp, "?", "help"},
+		{i18n.S.PALWhichKey, "w", "whichkey"},
+		{i18n.S.PALClear, "", "clear"},
+		{i18n.S.PALDashboard, "", "dashboard"},
+		{i18n.S.PALSettings, ",", "settings"},
+		{i18n.S.PALQuit, "q", "quit"},
 	}
 }
 
@@ -129,7 +131,7 @@ func (a *App) ExecutePalette(id string) {
 	case "filter0", "filter1", "filter2":
 		a.FilterMode = int(id[len(id)-1] - '0')
 		a.Cursor, a.Offset = 0, 0
-		a.Say(S.FilterMsgs[a.FilterMode])
+		a.Say(i18n.S.FilterMsgs[a.FilterMode])
 	case "top":
 		a.Cursor = 0
 	case "bottom":
@@ -144,7 +146,7 @@ func (a *App) ExecutePalette(id string) {
 	case "clear":
 		a.Snapshot()
 		n := 0
-		var keep []Task
+		var keep []store.Task
 		for _, t := range a.Store.Tasks {
 			if t.Done {
 				n++
@@ -157,7 +159,7 @@ func (a *App) ExecutePalette(id string) {
 			return
 		}
 		a.ClampCursor()
-		a.Say(fmt.Sprintf(S.ClearedFmt, n))
+		a.Say(fmt.Sprintf(i18n.S.ClearedFmt, n))
 	case "settings":
 		a.OpenSettings()
 	case "quit":

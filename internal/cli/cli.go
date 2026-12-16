@@ -1,7 +1,12 @@
-package main
+package cli
 
 import (
 	"fmt"
+	"github.com/akamusti/todo/internal/config"
+	"github.com/akamusti/todo/internal/i18n"
+	storepkg "github.com/akamusti/todo/internal/store"
+	"github.com/akamusti/todo/internal/theme"
+	"github.com/akamusti/todo/internal/tui"
 	"io"
 	"os"
 	"strconv"
@@ -9,14 +14,10 @@ import (
 )
 
 // todo add "..." · todo list · todo done 2 · todo rm 1 · todo (TUI)
-func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
-}
-
-func run(argv []string, stdout, stderr io.Writer) int {
-	cfg = LoadConfig()
-	SetLang(cfg.Lang)
-	SetTheme(cfg.Theme)
+func Run(argv []string, stdout, stderr io.Writer) int {
+	config.Current = config.Load()
+	i18n.SetLang(config.Current.Lang)
+	theme.SetTheme(config.Current.Theme)
 
 	// --file'ı argümanların her yerinden ayıkla (todo --file X add y / todo add y --file X)
 	file := ""
@@ -32,25 +33,25 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			args = append(args, a)
 		}
 	}
-	store := NewStore(file)
+	store := storepkg.NewStore(file)
 
 	if len(args) == 0 {
 		if !isTTY(stdout) {
 			cliList(store, 0, stdout)
 			return 0
 		}
-		return runTUI(store)
+		return tui.Run(store)
 	}
 
 	// Alt komut yardımı: todo list --help / todo add --help / todo done --help ...
 	if len(args) >= 2 && (args[1] == "--help" || args[1] == "-h") {
-		fmt.Fprint(stdout, usageText())
+		fmt.Fprint(stdout, i18n.UsageText())
 		return 0
 	}
 
 	switch args[0] {
 	case "--help", "-h", "help":
-		fmt.Fprint(stdout, usageText())
+		fmt.Fprint(stdout, i18n.UsageText())
 		return 0
 	case "--list", "list", "ls":
 		mode := 0
@@ -64,7 +65,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 				mode = 2
 			case "all":
 			default:
-				fmt.Fprintf(stderr, S.UnknownFilterFmt+"\n", a)
+				fmt.Fprintf(stderr, i18n.S.UnknownFilterFmt+"\n", a)
 				return 2
 			}
 		}
@@ -72,7 +73,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return 0
 	case "--add":
 		if len(args) < 2 {
-			fmt.Fprintln(stderr, S.UsageAdd)
+			fmt.Fprintln(stderr, i18n.S.UsageAdd)
 			return 2
 		}
 		return cliAdd(store, strings.Join(args[1:], " "), 0, stdout, stderr)
@@ -85,7 +86,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			parsePrio := func(s string) bool {
 				v, err := strconv.Atoi(s)
 				if err != nil || v < 0 || v > 3 {
-					fmt.Fprintln(stderr, S.PriorityErr)
+					fmt.Fprintln(stderr, i18n.S.PriorityErr)
 					return false
 				}
 				prio = v
@@ -93,7 +94,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			}
 			if a == "-p" || a == "--priority" {
 				if i+1 >= len(rest) {
-					fmt.Fprintln(stderr, S.PriorityNeeded)
+					fmt.Fprintln(stderr, i18n.S.PriorityNeeded)
 					return 2
 				}
 				if !parsePrio(rest[i+1]) {
@@ -113,7 +114,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			}
 		}
 		if len(words) == 0 {
-			fmt.Fprintln(stderr, S.UsageAdd)
+			fmt.Fprintln(stderr, i18n.S.UsageAdd)
 			return 2
 		}
 		return cliAdd(store, strings.Join(words, " "), prio, stdout, stderr)
@@ -131,18 +132,18 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return cliRemove(store, nums, stdout, stderr)
 	case "edit":
 		if len(args) < 3 {
-			fmt.Fprintln(stderr, S.UsageEdit)
+			fmt.Fprintln(stderr, i18n.S.UsageEdit)
 			return 2
 		}
 		n, err := strconv.Atoi(args[1])
 		if err != nil {
-			fmt.Fprintf(stderr, S.InvalidNumFmt+"\n", args[1])
+			fmt.Fprintf(stderr, i18n.S.InvalidNumFmt+"\n", args[1])
 			return 2
 		}
 		return cliEdit(store, n, strings.Join(args[2:], " "), stdout, stderr)
 	case "clear-done":
 		n := 0
-		var keep []Task
+		var keep []storepkg.Task
 		for _, t := range store.Tasks {
 			if t.Done {
 				n++
@@ -152,13 +153,13 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		}
 		store.Tasks = keep
 		if err := store.Save(); err != nil {
-			fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
+			fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 			return 2
 		}
-		fmt.Fprintf(stdout, S.ClearedFmt+"\n", n)
+		fmt.Fprintf(stdout, i18n.S.ClearedFmt+"\n", n)
 		return 0
 	default:
-		fmt.Fprintf(stderr, S.UnknownCmdFmt+"\n\n%s", args[0], usageText())
+		fmt.Fprintf(stderr, i18n.S.UnknownCmdFmt+"\n\n%s", args[0], i18n.UsageText())
 		return 2
 	}
 }
@@ -171,9 +172,9 @@ func isTTY(w io.Writer) bool {
 	return false
 }
 
-func cliList(store *Store, mode int, out io.Writer) {
+func cliList(store *storepkg.Store, mode int, out io.Writer) {
 	if len(store.Tasks) == 0 {
-		fmt.Fprintln(out, S.NoTasks)
+		fmt.Fprintln(out, i18n.S.NoTasks)
 		return
 	}
 	width := len(strconv.Itoa(len(store.Tasks)))
@@ -190,41 +191,41 @@ func cliList(store *Store, mode int, out io.Writer) {
 		if t.Done {
 			mark = "✓"
 		}
-		prio := Priorities[t.Priority]
+		prio := storepkg.Priorities[t.Priority]
 		line := fmt.Sprintf("%*d. [%s] %s %s", width, i+1, mark, prio, t.Text)
 		fmt.Fprintln(out, strings.TrimRight(line, " "))
 	}
 	if shown == 0 {
-		fmt.Fprintln(out, S.ListEmptyFilter)
+		fmt.Fprintln(out, i18n.S.ListEmptyFilter)
 	}
 }
 
-func cliAdd(store *Store, text string, prio int, out, stderr io.Writer) int {
+func cliAdd(store *storepkg.Store, text string, prio int, out, stderr io.Writer) int {
 	if prio < 0 {
 		prio = 0
 	}
 	if prio > 3 {
 		prio = 3
 	}
-	store.Tasks = append(store.Tasks, Task{Text: text, Priority: prio, Created: nowStr()})
+	store.Tasks = append(store.Tasks, storepkg.Task{Text: text, Priority: prio, Created: storepkg.NowStr()})
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
+		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2
 	}
-	fmt.Fprintf(out, S.AddedFmt+"\n", len(store.Tasks), text)
+	fmt.Fprintf(out, i18n.S.AddedFmt+"\n", len(store.Tasks), text)
 	return 0
 }
 
 func parseNums(args []string, stderr io.Writer) ([]int, bool) {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, S.NumRequired)
+		fmt.Fprintln(stderr, i18n.S.NumRequired)
 		return nil, false
 	}
 	var nums []int
 	for _, a := range args {
 		n, err := strconv.Atoi(a)
 		if err != nil {
-			fmt.Fprintf(stderr, S.InvalidNumFmt+"\n", a)
+			fmt.Fprintf(stderr, i18n.S.InvalidNumFmt+"\n", a)
 			return nil, false
 		}
 		nums = append(nums, n)
@@ -232,7 +233,7 @@ func parseNums(args []string, stderr io.Writer) ([]int, bool) {
 	return nums, true
 }
 
-func checkNums(store *Store, nums []int, stderr io.Writer) bool {
+func checkNums(store *storepkg.Store, nums []int, stderr io.Writer) bool {
 	var bad []string
 	for _, n := range nums {
 		if n < 1 || n > len(store.Tasks) {
@@ -240,7 +241,7 @@ func checkNums(store *Store, nums []int, stderr io.Writer) bool {
 		}
 	}
 	if len(bad) > 0 {
-		fmt.Fprintf(stderr, S.InvalidRangeFmt+"\n",
+		fmt.Fprintf(stderr, i18n.S.InvalidRangeFmt+"\n",
 			strings.Join(bad, ", "), len(store.Tasks))
 		return false
 	}
@@ -259,7 +260,7 @@ func dedupe(nums []int) []int {
 	return out
 }
 
-func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int {
+func cliSetDone(store *storepkg.Store, nums []int, done bool, out, stderr io.Writer) int {
 	nums = dedupe(nums)
 	if !checkNums(store, nums, stderr) {
 		return 2
@@ -267,20 +268,20 @@ func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int 
 	for _, n := range nums {
 		t := &store.Tasks[n-1]
 		t.Done = done
-		verb := S.ReopenedVerb
+		verb := i18n.S.ReopenedVerb
 		if done {
-			verb = S.DoneVerb
+			verb = i18n.S.DoneVerb
 		}
 		fmt.Fprintf(out, "%s [%d]: %s\n", verb, n, t.Text)
 	}
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
+		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2
 	}
 	return 0
 }
 
-func cliRemove(store *Store, nums []int, out, stderr io.Writer) int {
+func cliRemove(store *storepkg.Store, nums []int, out, stderr io.Writer) int {
 	nums = dedupe(nums) // aynı numara iki kez silinirse yanlış görev uçar
 	if !checkNums(store, nums, stderr) {
 		return 2
@@ -297,24 +298,24 @@ func cliRemove(store *Store, nums []int, out, stderr io.Writer) int {
 	for _, n := range sorted {
 		t := store.Tasks[n-1]
 		store.Tasks = append(store.Tasks[:n-1], store.Tasks[n:]...)
-		fmt.Fprintf(out, S.DeletedFmt+"\n", n, t.Text)
+		fmt.Fprintf(out, i18n.S.DeletedFmt+"\n", n, t.Text)
 	}
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
+		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2
 	}
 	return 0
 }
 
-func cliEdit(store *Store, number int, text string, out, stderr io.Writer) int {
+func cliEdit(store *storepkg.Store, number int, text string, out, stderr io.Writer) int {
 	if !checkNums(store, []int{number}, stderr) {
 		return 2
 	}
 	store.Tasks[number-1].Text = text
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
+		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2
 	}
-	fmt.Fprintf(out, S.EditedFmt+"\n", number, text)
+	fmt.Fprintf(out, i18n.S.EditedFmt+"\n", number, text)
 	return 0
 }

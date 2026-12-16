@@ -1,7 +1,9 @@
-package main
+package app
 
 import (
 	"fmt"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/store"
 	"strconv"
 	"strings"
 )
@@ -42,7 +44,7 @@ type Key struct {
 }
 
 type App struct {
-	Store              *Store
+	Store              *store.Store
 	Cursor             int // görünen listedeki index
 	Offset             int
 	FilterMode         int
@@ -65,18 +67,20 @@ type App struct {
 	PaletteOpen        bool
 	PaletteQuery       []rune
 	PaletteIndex       int
-	UndoStack          [][]Task
+	UndoStack          [][]store.Task
 	Quit               bool
 	TermHeight         int  // sayfa hesabı için (0 ise 24 sayılır)
 	Dashboard          bool // LazyVim açılış ekranı (start screen)
 	DashIndex          int
 }
 
-func NewApp(s *Store) *App {
+func NewApp(s *store.Store) *App {
 	return &App{Store: s, AddBelowIdx: -1, TermHeight: 24, Dashboard: true}
 }
 
-func (a *App) Visible() []visItem { return visOf(a.Store.Tasks, a.FilterMode, a.Query) }
+func (a *App) Visible() []store.VisibleItem {
+	return store.VisibleTasks(a.Store.Tasks, a.FilterMode, a.Query)
+}
 
 func (a *App) ClampCursor() {
 	n := len(a.Visible())
@@ -89,17 +93,17 @@ func (a *App) ClampCursor() {
 	}
 }
 
-func (a *App) Current() (visItem, bool) {
+func (a *App) Current() (store.VisibleItem, bool) {
 	vis := a.Visible()
 	a.ClampCursor()
 	if len(vis) == 0 {
-		return visItem{}, false
+		return store.VisibleItem{}, false
 	}
 	return vis[a.Cursor], true
 }
 
 func (a *App) Snapshot() {
-	cp := make([]Task, len(a.Store.Tasks))
+	cp := make([]store.Task, len(a.Store.Tasks))
 	copy(cp, a.Store.Tasks)
 	a.UndoStack = append(a.UndoStack, cp)
 	if len(a.UndoStack) > 50 {
@@ -112,7 +116,7 @@ func (a *App) Say(msg string) { a.Message = msg }
 // saveOK kaydeder; hata olursa kullanıcıya mesaj basar ve false döner.
 func (a *App) saveOK() bool {
 	if err := a.Store.Save(); err != nil {
-		a.Say(fmt.Sprintf(S.SaveFailedFmt, err))
+		a.Say(fmt.Sprintf(i18n.S.SaveFailedFmt, err))
 		return false
 	}
 	return true
@@ -146,9 +150,9 @@ func (a *App) ToggleCurrent() {
 		return
 	}
 	if cur.Task.Done {
-		a.Say(S.MsgDone)
+		a.Say(i18n.S.MsgDone)
 	} else {
-		a.Say(S.MsgReopened)
+		a.Say(i18n.S.MsgReopened)
 	}
 }
 
@@ -170,7 +174,7 @@ func (a *App) deleteCurrentLocked() {
 		return
 	}
 	a.ClampCursor()
-	a.Say(fmt.Sprintf(S.MsgDeletedFmt, text))
+	a.Say(fmt.Sprintf(i18n.S.MsgDeletedFmt, text))
 }
 
 func (a *App) MoveTask(delta int) {
@@ -191,7 +195,7 @@ func (a *App) MoveTask(delta int) {
 	a.Snapshot()
 	t := a.Store.Tasks[cur.Index]
 	a.Store.Tasks = append(a.Store.Tasks[:cur.Index], a.Store.Tasks[cur.Index+1:]...)
-	a.Store.Tasks = append(a.Store.Tasks, Task{})
+	a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 	copy(a.Store.Tasks[target+1:], a.Store.Tasks[target:])
 	a.Store.Tasks[target] = t
 	if !a.saveOK() {
@@ -215,12 +219,12 @@ func (a *App) CyclePriority() {
 	if !a.saveOK() {
 		return
 	}
-	a.Say(fmt.Sprintf(S.MsgPriorityFmt, S.PriorityNames[cur.Task.Priority]))
+	a.Say(fmt.Sprintf(i18n.S.MsgPriorityFmt, i18n.S.PriorityNames[cur.Task.Priority]))
 }
 
 func (a *App) Undo() {
 	if len(a.UndoStack) == 0 {
-		a.Say(S.MsgNoUndo)
+		a.Say(i18n.S.MsgNoUndo)
 		return
 	}
 	a.Store.Tasks = a.UndoStack[len(a.UndoStack)-1]
@@ -229,13 +233,13 @@ func (a *App) Undo() {
 		return
 	}
 	a.ClampCursor()
-	a.Say(S.MsgUndo)
+	a.Say(i18n.S.MsgUndo)
 }
 
 func (a *App) CycleFilter() {
 	a.FilterMode = (a.FilterMode + 1) % 3
 	a.Cursor, a.Offset = 0, 0
-	a.Say(S.FilterMsgs[a.FilterMode])
+	a.Say(i18n.S.FilterMsgs[a.FilterMode])
 }
 
 func (a *App) StartInput(mode, initial string) {
@@ -262,12 +266,12 @@ func (a *App) SubmitInput() {
 		if text != "" {
 			a.Query = text
 			a.Cursor = 0
-			a.Say(fmt.Sprintf(S.MsgSearchFmt, text))
+			a.Say(fmt.Sprintf(i18n.S.MsgSearchFmt, text))
 		}
 		return
 	}
 	if text == "" {
-		a.Say(S.MsgEmptyTask)
+		a.Say(i18n.S.MsgEmptyTask)
 		return
 	}
 	if mode == "add" {
@@ -286,9 +290,9 @@ func (a *App) SubmitInput() {
 		if idx > len(a.Store.Tasks) {
 			idx = len(a.Store.Tasks)
 		}
-		a.Store.Tasks = append(a.Store.Tasks, Task{})
+		a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
-		a.Store.Tasks[idx] = Task{Text: text, Created: nowStr()}
+		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr()}
 		if !a.saveOK() {
 			return
 		}
@@ -303,7 +307,7 @@ func (a *App) SubmitInput() {
 				a.Cursor = pos
 			}
 		}
-		a.Say(S.MsgAdded)
+		a.Say(i18n.S.MsgAdded)
 	} else if mode == "edit" {
 		if cur, ok := a.Current(); ok {
 			a.Snapshot()
@@ -311,7 +315,7 @@ func (a *App) SubmitInput() {
 			if !a.saveOK() {
 				return
 			}
-			a.Say(S.MsgUpdated)
+			a.Say(i18n.S.MsgUpdated)
 		}
 	}
 }
@@ -411,7 +415,7 @@ func (a *App) HandleKey(k Key) {
 		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
 			a.ConfirmDelete = false
 			a.PendingDeleteCount = 0
-			a.Say(S.MsgDeleteCancel)
+			a.Say(i18n.S.MsgDeleteCancel)
 		}
 		return
 	}

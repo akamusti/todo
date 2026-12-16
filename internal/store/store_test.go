@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"os"
@@ -63,10 +63,10 @@ func TestStoreCorruptAndClamp(t *testing.T) {
 
 func TestFilter(t *testing.T) {
 	tasks := []Task{{Text: "a"}, {Text: "b", Done: true}, {Text: "abc"}}
-	if len(visOf(tasks, 0, "")) != 3 || len(visOf(tasks, 1, "")) != 2 || len(visOf(tasks, 2, "")) != 1 {
+	if len(VisibleTasks(tasks, 0, "")) != 3 || len(VisibleTasks(tasks, 1, "")) != 2 || len(VisibleTasks(tasks, 2, "")) != 1 {
 		t.Fatal("filtre hatalı")
 	}
-	if len(visOf(tasks, 0, "ab")) != 1 {
+	if len(VisibleTasks(tasks, 0, "ab")) != 1 {
 		t.Fatal("arama hatalı")
 	}
 }

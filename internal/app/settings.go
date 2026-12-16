@@ -1,4 +1,10 @@
-package main
+package app
+
+import (
+	"github.com/akamusti/todo/internal/config"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/theme"
+)
 
 // Ayarlar menüsü: dil (TR/EN) + tema (Night/Day), seçimler config dosyasına kaydedilir.
 
@@ -20,23 +26,23 @@ func (a *App) HandleSettingsKey(k Key) {
 		(k.Type == KeyRune && (k.Rune == 'h' || k.Rune == 'l')):
 		switch a.SettingsIndex {
 		case 0: // dil değiştir
-			if curLang == "tr" {
-				SetLang("en")
+			if i18n.LangCode() == "tr" {
+				i18n.SetLang("en")
 			} else {
-				SetLang("tr")
+				i18n.SetLang("tr")
 			}
-			cfg.Lang = curLang
-			_ = SaveConfig()
-			a.Say(S.SavedMsg)
+			config.Current.Lang = i18n.LangCode()
+			_ = config.Save()
+			a.Say(i18n.S.SavedMsg)
 		case 1: // tema değiştir
-			if cfg.Theme == "day" {
-				cfg.Theme = "night"
+			if config.Current.Theme == "day" {
+				config.Current.Theme = "night"
 			} else {
-				cfg.Theme = "day"
+				config.Current.Theme = "day"
 			}
-			SetTheme(cfg.Theme)
-			_ = SaveConfig()
-			a.Say(S.SavedMsg)
+			theme.SetTheme(config.Current.Theme)
+			_ = config.Save()
+			a.Say(i18n.S.SavedMsg)
 		case 2:
 			a.ShowSettings = false
 		}

@@ -1,4 +1,4 @@
-package main
+package i18n
 
 // Dil desteği: arayüzdeki tüm metinler buradan gelir (S).
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
@@ -452,4 +452,4 @@ func SetLang(code string) {
 
 func LangCode() string { return curLang }
 
-func usageText() string { return S.Usage }
+func UsageText() string { return S.Usage }

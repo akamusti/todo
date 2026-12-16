@@ -1,9 +1,11 @@
-package main
+package config
 
 import (
 	"encoding/json"
+	"github.com/akamusti/todo/internal/i18n"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Kullanıcı ayarları: dil + tema. Dosya: ~/.config/todo-terminal/config.json
@@ -14,7 +16,7 @@ type Config struct {
 	Theme string `json:"theme"` // "night" | "day"
 }
 
-var cfg Config
+var Current Config
 
 func ConfigPath() string {
 	if v := os.Getenv("TODO_CONFIG_FILE"); v != "" {
@@ -28,7 +30,7 @@ func ConfigPath() string {
 	return filepath.Join(base, "todo-terminal", "config.json")
 }
 
-func LoadConfig() Config {
+func Load() Config {
 	c := Config{Lang: "tr", Theme: "night"}
 	if data, err := os.ReadFile(ConfigPath()); err == nil {
 		var raw Config
@@ -47,8 +49,8 @@ func LoadConfig() Config {
 	return c
 }
 
-func SaveConfig() error {
-	c := Config{Lang: curLang, Theme: cfg.Theme}
+func Save() error {
+	c := Config{Lang: i18n.LangCode(), Theme: Current.Theme}
 	if c.Theme != "day" && c.Theme != "night" {
 		c.Theme = "night"
 	}
@@ -68,6 +70,17 @@ func SaveConfig() error {
 		_ = os.Remove(tmp)
 		return err
 	}
-	cfg = c
+	Current = c
 	return nil
+}
+
+func expandHome(p string) string {
+	if p == "~" || strings.HasPrefix(p, "~/") {
+		home, _ := os.UserHomeDir()
+		if len(p) == 1 {
+			return home
+		}
+		return filepath.Join(home, p[2:])
+	}
+	return p
 }

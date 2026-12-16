@@ -1,16 +1,20 @@
-package main
+package app
 
 import (
+	"github.com/akamusti/todo/internal/config"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/store"
+	"github.com/akamusti/todo/internal/theme"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func tempStore(t *testing.T) *Store {
+func tempStore(t *testing.T) *store.Store {
 	t.Helper()
-	s := NewStore(filepath.Join(t.TempDir(), "t.json"))
-	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s := store.NewStore(filepath.Join(t.TempDir(), "t.json"))
+	s.Tasks = []store.Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
 	s.Save()
 	return s
 }
@@ -297,7 +301,7 @@ func TestSaveErrorSurfacedInTUI(t *testing.T) {
 	if err := os.Mkdir(ro, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	store := NewStore(filepath.Join(ro, "t.json")) // seed kayıt da başarısız olabilir
+	store := store.NewStore(filepath.Join(ro, "t.json")) // seed kayıt da başarısız olabilir
 	if err := os.Chmod(ro, 0o555); err != nil {
 		t.Fatal(err)
 	}
@@ -312,13 +316,13 @@ func TestSaveErrorSurfacedInTUI(t *testing.T) {
 
 func TestLanguageSwitch(t *testing.T) {
 	defer func() {
-		SetLang("tr")
-		SetTheme("night")
-		cfg = Config{Lang: "tr", Theme: "night"}
+		i18n.SetLang("tr")
+		theme.SetTheme("night")
+		config.Current = config.Config{Lang: "tr", Theme: "night"}
 	}()
-	SetLang("en")
-	if S.Modes[0] != "All" || S.SectionFilter != "FILTER" {
-		t.Fatalf("EN tablosu gelmedi: %+v", S.Modes)
+	i18n.SetLang("en")
+	if i18n.S.Modes[0] != "All" || i18n.S.SectionFilter != "FILTER" {
+		t.Fatalf("EN tablosu gelmedi: %+v", i18n.S.Modes)
 	}
 	found := false
 	for _, it := range DashboardItems() {
@@ -329,12 +333,14 @@ func TestLanguageSwitch(t *testing.T) {
 	if !found {
 		t.Fatal("dashboard'da Settings öğesi olmalı")
 	}
-	s := tempStore(t)
-	a := NewApp(s)
-	a.Dashboard = false
-	out := render(a, 110, 28)
-	if !strings.Contains(out, "FILTER") {
-		t.Fatal("EN render'da FILTER başlığı olmalı")
+	foundEn := false
+	for _, act := range allPaletteActions() {
+		if act.Title == "Add new task" {
+			foundEn = true
+		}
+	}
+	if !foundEn {
+		t.Fatal("EN palet başlıkları gelmeliydi")
 	}
 }
 
@@ -342,14 +348,14 @@ func TestSettingsTogglePersists(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	t.Setenv("TODO_CONFIG_FILE", cfgPath)
 	defer func() {
-		SetLang("tr")
-		SetTheme("night")
-		cfg = Config{Lang: "tr", Theme: "night"}
+		i18n.SetLang("tr")
+		theme.SetTheme("night")
+		config.Current = config.Config{Lang: "tr", Theme: "night"}
 	}()
-	cfg = LoadConfig()
-	SetLang(cfg.Lang)
-	SetTheme(cfg.Theme)
-	nightBg := th.BgDarkBg
+	config.Current = config.Load()
+	i18n.SetLang(config.Current.Lang)
+	theme.SetTheme(config.Current.Theme)
+	nightBg := theme.TH.BgDarkBg
 
 	s := tempStore(t)
 	a := NewApp(s)
@@ -359,8 +365,8 @@ func TestSettingsTogglePersists(t *testing.T) {
 		t.Fatal("',' ayarları açmalı")
 	}
 	a.HandleKey(Key{Type: KeyEnter}) // dili EN yap
-	if curLang != "en" {
-		t.Fatalf("dil EN olmalıydı, %s", curLang)
+	if i18n.LangCode() != "en" {
+		t.Fatalf("dil EN olmalıydı, %s", i18n.LangCode())
 	}
 	data, err := os.ReadFile(cfgPath)
 	if err != nil || !strings.Contains(string(data), `"lang": "en"`) {
@@ -368,11 +374,11 @@ func TestSettingsTogglePersists(t *testing.T) {
 	}
 	a.HandleKey(keyR('j'))           // tema satırına in
 	a.HandleKey(Key{Type: KeyEnter}) // Day teması
-	if cfg.Theme != "day" || th.BgDarkBg == nightBg {
-		t.Fatalf("tema Day olmalıydı: %s", cfg.Theme)
+	if config.Current.Theme != "day" || theme.TH.BgDarkBg == nightBg {
+		t.Fatalf("tema Day olmalıydı: %s", config.Current.Theme)
 	}
 	// Yeniden yükleme aynı değerleri vermeli
-	c2 := LoadConfig()
+	c2 := config.Load()
 	if c2.Lang != "en" || c2.Theme != "day" {
 		t.Fatalf("config reload: %+v", c2)
 	}

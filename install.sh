@@ -26,7 +26,7 @@ echo "Go: $(go version)"
 
 # 2) Derle
 echo "Derleniyor..."
-CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o todo .
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o todo ./cmd/todo
 echo "Binary: ./todo ($(du -h ./todo | cut -f1))"
 
 # 3) ~/.local/bin altına kur (varsa eski symlink'in üstüne yazma, önce kaldır)

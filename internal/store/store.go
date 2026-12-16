@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"encoding/json"
@@ -18,10 +18,10 @@ type Task struct {
 	Created  string `json:"created"`
 }
 
-func nowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
+func NowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
 
 func SeedTasks() []Task {
-	now := nowStr()
+	now := NowStr()
 	return []Task{
 		{Text: "Neovim kısayollarını dene: j / k / gg / G", Priority: 2, Created: now},
 		{Text: "Space ile görevi tamamla", Priority: 1, Created: now},
@@ -129,14 +129,14 @@ func (s *Store) Save() error {
 }
 
 // visOf: mode 0=tümü, 1=aktif, 2=bitti → görünen görevler (gerçek indexleriyle)
-type visItem struct {
+type VisibleItem struct {
 	Index int
 	Task  *Task
 }
 
-func visOf(tasks []Task, mode int, query string) []visItem {
+func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 	q := strings.ToLower(query)
-	var out []visItem
+	var out []VisibleItem
 	for i := range tasks {
 		t := &tasks[i]
 		if mode == 1 && t.Done {
@@ -148,7 +148,7 @@ func visOf(tasks []Task, mode int, query string) []visItem {
 		if q != "" && !strings.Contains(strings.ToLower(t.Text), q) {
 			continue
 		}
-		out = append(out, visItem{Index: i, Task: t})
+		out = append(out, VisibleItem{Index: i, Task: t})
 	}
 	return out
 }

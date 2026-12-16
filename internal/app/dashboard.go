@@ -1,4 +1,8 @@
-package main
+package app
+
+import (
+	"github.com/akamusti/todo/internal/i18n"
+)
 
 // Dashboard menüsü (LazyVim/snacks dashboard tarzı)
 type DashItem struct {
@@ -9,14 +13,14 @@ type DashItem struct {
 
 func DashboardItems() []DashItem {
 	return []DashItem{
-		{S.DashOpen, "Enter", "open"},
-		{S.DashAdd, "i", "add"},
-		{S.DashPalette, ":", "palette"},
-		{S.DashSearch, "/", "search"},
-		{S.DashWhichKey, "w", "whichkey"},
-		{S.DashHelp, "?", "help"},
-		{S.DashSettings, ",", "settings"},
-		{S.DashQuit, "q", "quit"},
+		{i18n.S.DashOpen, "Enter", "open"},
+		{i18n.S.DashAdd, "i", "add"},
+		{i18n.S.DashPalette, ":", "palette"},
+		{i18n.S.DashSearch, "/", "search"},
+		{i18n.S.DashWhichKey, "w", "whichkey"},
+		{i18n.S.DashHelp, "?", "help"},
+		{i18n.S.DashSettings, ",", "settings"},
+		{i18n.S.DashQuit, "q", "quit"},
 	}
 }
 

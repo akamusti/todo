@@ -1,4 +1,4 @@
-package main
+package theme
 
 import (
 	"os"
@@ -110,26 +110,27 @@ func color256Theme() Theme {
 	}
 }
 
-var th Theme
+var TH Theme
+
 var themeTruecolor bool
 
 func applyNoColor() {
 	if os.Getenv("NO_COLOR") != "" {
-		th = Theme{Fg: "\033[37m", Muted: "\033[90m", Border: "\033[90m", Black: "\033[30m"}
+		TH = Theme{Fg: "\033[37m", Muted: "\033[90m", Border: "\033[90m", Black: "\033[30m"}
 	}
 }
 
 func SetTheme(name string) {
 	if name == "day" {
 		if themeTruecolor {
-			th = dayTruecolorTheme()
+			TH = dayTruecolorTheme()
 		} else {
-			th = day256Theme()
+			TH = day256Theme()
 		}
 	} else if themeTruecolor {
-		th = truecolorTheme()
+		TH = truecolorTheme()
 	} else {
-		th = color256Theme()
+		TH = color256Theme()
 	}
 	applyNoColor()
 }
@@ -171,8 +172,8 @@ func day256Theme() Theme {
 
 // Kısa stiller
 const (
-	stReset  = "\033[0m"
-	stBold   = "\033[1m"
-	stDim    = "\033[2m"
-	stStrike = "\033[9m"
+	Reset  = "\033[0m"
+	Bold   = "\033[1m"
+	Dim    = "\033[2m"
+	Strike = "\033[9m"
 )

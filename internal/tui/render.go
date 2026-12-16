@@ -1,7 +1,11 @@
-package main
+package tui
 
 import (
 	"fmt"
+	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/store"
+	"github.com/akamusti/todo/internal/theme"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -50,10 +54,10 @@ func (c *canvas) put(y, x int, s string) {
 	c.b.WriteString(s)
 }
 func (c *canvas) fillRow(y int) {
-	c.put(y, 0, th.BgDarkBg+repeat(" ", c.w)+stReset)
+	c.put(y, 0, theme.TH.BgDarkBg+repeat(" ", c.w)+theme.Reset)
 }
 
-func counts(app *App) (total, active, done int) {
+func counts(app *todoapp.App) (total, active, done int) {
 	total = len(app.Store.Tasks)
 	for _, t := range app.Store.Tasks {
 		if t.Done {
@@ -64,7 +68,7 @@ func counts(app *App) (total, active, done int) {
 }
 
 // render: dashboard / editör / küçük terminal ayrımı
-func render(app *App, w, h int) string {
+func render(app *todoapp.App, w, h int) string {
 	if w < 72 || h < 18 || (app.Dashboard && h < 24) {
 		return renderClassic(app, w, h)
 	}
@@ -112,7 +116,7 @@ func render(app *App, w, h int) string {
 
 const sideW = 27 // sidebar genişliği (ayraç dahil değil)
 
-func drawEditor(c *canvas, app *App, w, h int) {
+func drawEditor(c *canvas, app *todoapp.App, w, h int) {
 	vis := app.Visible()
 	listTop := 2
 	cmdY := h - 2
@@ -135,119 +139,119 @@ func drawEditor(c *canvas, app *App, w, h int) {
 	drawWinbar(c, app, w)
 	// Sidebar ayracı
 	for y := 1; y < cmdY; y++ {
-		c.put(y, sideW, th.Border+"│"+stReset)
+		c.put(y, sideW, theme.TH.Border+"│"+theme.Reset)
 	}
 	drawSidebar(c, app, cmdY)
 	drawTaskList(c, app, w, listTop, cmdY, vis, page)
 }
 
-func drawTabline(c *canvas, app *App, w int) {
+func drawTabline(c *canvas, app *todoapp.App, w int) {
 	total, active, done := counts(app)
 	cnt := []int{total, active, done}
 	icons := []string{"●", "○", "✓"}
 	x := 0
-	for i, name := range S.Modes {
+	for i, name := range i18n.S.Modes {
 		label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
 		if i == app.FilterMode {
-			c.put(0, x, th.TabBg+th.Blue+stBold+padRight(label, dispLen(label)+2)+stReset)
+			c.put(0, x, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight(label, dispLen(label)+2)+theme.Reset)
 		} else {
-			c.put(0, x, th.BgDarkBg+th.Muted+padRight(label, dispLen(label)+2)+stReset)
+			c.put(0, x, theme.TH.BgDarkBg+theme.TH.Muted+padRight(label, dispLen(label)+2)+theme.Reset)
 		}
 		x += dispLen(label) + 2
 	}
 	// Sağ taraf: yeni buffer ipucu
-	hint := S.NewHint
-	c.put(0, w-dispLen(hint)-1, th.Muted+hint+stReset)
+	hint := i18n.S.NewHint
+	c.put(0, w-dispLen(hint)-1, theme.TH.Muted+hint+theme.Reset)
 }
 
-func drawWinbar(c *canvas, app *App, w int) {
+func drawWinbar(c *canvas, app *todoapp.App, w int) {
 	// Sol: sidebar başlığı · Sağ: ana pencere başlığı (winbar)
-	c.put(1, 1, th.Cyan+stBold+S.TasksTitle+stReset)
-	c.put(1, sideW+2, th.Green+stBold+"✓ "+S.TasksTitle+stReset)
+	c.put(1, 1, theme.TH.Cyan+theme.Bold+i18n.S.TasksTitle+theme.Reset)
+	c.put(1, sideW+2, theme.TH.Green+theme.Bold+"✓ "+i18n.S.TasksTitle+theme.Reset)
 	file := "  todos.json"
 	if app.Query != "" {
 		file += "  /" + app.Query
 	}
-	c.put(1, sideW+2+dispLen("✓ "+S.TasksTitle), th.Muted+disp(file, w-sideW-12)+stReset)
-	c.put(1, sideW+1, " "+stReset)
+	c.put(1, sideW+2+dispLen("✓ "+i18n.S.TasksTitle), theme.TH.Muted+disp(file, w-sideW-12)+theme.Reset)
+	c.put(1, sideW+1, " "+theme.Reset)
 }
 
-func drawSidebar(c *canvas, app *App, cmdY int) {
+func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 	total, active, done := counts(app)
 	cnt := []int{total, active, done}
 	icons := []string{"●", "○", "✓"}
 	row := 3
 	section := func(s string) {
-		c.put(row, 1, th.Muted+stBold+s+stReset)
+		c.put(row, 1, theme.TH.Muted+theme.Bold+s+theme.Reset)
 		row++
 	}
-	section(S.SectionFilter)
-	for i, name := range S.Modes {
+	section(i18n.S.SectionFilter)
+	for i, name := range i18n.S.Modes {
 		line := fmt.Sprintf(" %s %s", icons[i], name)
 		cs := fmt.Sprintf("%d", cnt[i])
 		full := padRight(line, sideW-1-dispLen(cs)) + cs
 		if i == app.FilterMode {
-			c.put(row, 0, th.TabBg+th.Blue+stBold+padRight(" "+disp(full, sideW-1), sideW)+stReset)
+			c.put(row, 0, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight(" "+disp(full, sideW-1), sideW)+theme.Reset)
 		} else {
-			c.put(row, 1, th.Fg+disp(full, sideW-1)+stReset)
+			c.put(row, 1, theme.TH.Fg+disp(full, sideW-1)+theme.Reset)
 		}
 		row++
 	}
 	row++
-	section(S.SectionProgress)
+	section(i18n.S.SectionProgress)
 	barMax := sideW - 8
 	filled, pct := 0, 0
 	if total > 0 {
 		filled = barMax * done / total
 		pct = 100 * done / total
 	}
-	c.put(row, 1, th.Green+repeat("▓", filled)+th.Border+repeat("░", barMax-filled)+stReset+" "+th.Fg+fmt.Sprintf("%d%%", pct)+stReset)
+	c.put(row, 1, theme.TH.Green+repeat("▓", filled)+theme.TH.Border+repeat("░", barMax-filled)+theme.Reset+" "+theme.TH.Fg+fmt.Sprintf("%d%%", pct)+theme.Reset)
 	row += 2
-	section(S.SectionPriority)
-	c.put(row, 1, th.Red+stBold+" ! "+stReset+th.Fg+S.PrioHigh+stReset)
+	section(i18n.S.SectionPriority)
+	c.put(row, 1, theme.TH.Red+theme.Bold+" ! "+theme.Reset+theme.TH.Fg+i18n.S.PrioHigh+theme.Reset)
 	row++
-	c.put(row, 1, th.Yellow+stBold+" * "+stReset+th.Fg+S.PrioMedium+stReset)
+	c.put(row, 1, theme.TH.Yellow+theme.Bold+" * "+theme.Reset+theme.TH.Fg+i18n.S.PrioMedium+theme.Reset)
 	row++
-	c.put(row, 1, th.Blue+stBold+" ↓ "+stReset+th.Fg+S.PrioLow+stReset)
+	c.put(row, 1, theme.TH.Blue+theme.Bold+" ↓ "+theme.Reset+theme.TH.Fg+i18n.S.PrioLow+theme.Reset)
 	row += 2
-	section(S.SectionStats)
-	c.put(row, 1, th.Muted+" "+S.StatTotal+"  "+stReset+th.Fg+fmt.Sprintf("%d", total)+stReset)
+	section(i18n.S.SectionStats)
+	c.put(row, 1, theme.TH.Muted+" "+i18n.S.StatTotal+"  "+theme.Reset+theme.TH.Fg+fmt.Sprintf("%d", total)+theme.Reset)
 	row++
-	c.put(row, 1, th.Muted+" "+S.StatActive+"   "+stReset+th.Fg+fmt.Sprintf("%d", active)+stReset)
+	c.put(row, 1, theme.TH.Muted+" "+i18n.S.StatActive+"   "+theme.Reset+theme.TH.Fg+fmt.Sprintf("%d", active)+theme.Reset)
 	row++
-	c.put(row, 1, th.Muted+" "+S.StatDone+"   "+stReset+th.Fg+fmt.Sprintf("%d", done)+stReset)
+	c.put(row, 1, theme.TH.Muted+" "+i18n.S.StatDone+"   "+theme.Reset+theme.TH.Fg+fmt.Sprintf("%d", done)+theme.Reset)
 	row += 2
 	if app.Query != "" {
-		c.put(row, 1, th.Magenta+"/ "+disp(app.Query, sideW-4)+stReset)
+		c.put(row, 1, theme.TH.Magenta+"/ "+disp(app.Query, sideW-4)+theme.Reset)
 	}
 	// Sidebar altı ipuçları
 	footY := cmdY - 2
 	if footY > row+1 {
-		c.put(footY, 1, th.Muted+S.SidebarFoot1+stReset)
-		c.put(footY+1, 1, th.Muted+S.SidebarFoot2+stReset)
+		c.put(footY, 1, theme.TH.Muted+i18n.S.SidebarFoot1+theme.Reset)
+		c.put(footY+1, 1, theme.TH.Muted+i18n.S.SidebarFoot2+theme.Reset)
 	}
 }
 
-func drawTaskList(c *canvas, app *App, w, top, cmdY int, vis []visItem, page int) {
+func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.VisibleItem, page int) {
 	mainX := sideW + 1
 	mainW := w - mainX
 	if len(vis) == 0 {
-		empty := S.EmptyNone
-		hint := S.EmptyHintAdd
+		empty := i18n.S.EmptyNone
+		hint := i18n.S.EmptyHintAdd
 		if len(app.Store.Tasks) > 0 {
-			empty = S.EmptyFilter
-			hint = S.EmptyHintTab
+			empty = i18n.S.EmptyFilter
+			hint = i18n.S.EmptyHintTab
 		}
 		cx := mainX + (mainW-dispLen(empty))/2
-		c.put(top+2, cx, th.Muted+stBold+empty+stReset)
+		c.put(top+2, cx, theme.TH.Muted+theme.Bold+empty+theme.Reset)
 		cx2 := mainX + (mainW-dispLen(hint))/2
-		c.put(top+3, cx2, th.Muted+hint+stReset)
+		c.put(top+3, cx2, theme.TH.Muted+hint+theme.Reset)
 		// boş satırlara ~ işareti (nvim'deki boş satır dolgusu gibi)
 		for y := top; y < cmdY; y++ {
 			if y == top+2 || y == top+3 {
 				continue
 			}
-			c.put(y, mainX+2, th.Border+"~"+stReset)
+			c.put(y, mainX+2, theme.TH.Border+"~"+theme.Reset)
 		}
 		return
 	}
@@ -255,7 +259,7 @@ func drawTaskList(c *canvas, app *App, w, top, cmdY int, vis []visItem, page int
 		pos := app.Offset + r
 		if pos >= len(vis) {
 			// sonrasındaki boş satırlar
-			c.put(top+r, mainX+2, th.Border+"~"+stReset)
+			c.put(top+r, mainX+2, theme.TH.Border+"~"+theme.Reset)
 			continue
 		}
 		t := vis[pos].Task
@@ -267,37 +271,37 @@ func drawTaskList(c *canvas, app *App, w, top, cmdY int, vis []visItem, page int
 			checkbox = "☑"
 		}
 		prio := " "
-		prioColor := th.Fg
+		prioColor := theme.TH.Fg
 		if t.Priority > 0 && t.Priority < 4 {
-			prio = Priorities[t.Priority]
+			prio = store.Priorities[t.Priority]
 			switch t.Priority {
 			case 3:
-				prioColor = th.Red
+				prioColor = theme.TH.Red
 			case 2:
-				prioColor = th.Yellow
+				prioColor = theme.TH.Yellow
 			case 1:
-				prioColor = th.Blue
+				prioColor = theme.TH.Blue
 			}
 		}
 		textW := mainW - 11
 		text := disp(t.Text, textW)
 		if selected {
 			line := num + checkbox + " " + prio + " " + text
-			c.put(y, mainX, th.TabBg+th.Fg+stBold+padRight(line, mainW)+stReset)
+			c.put(y, mainX, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, mainW)+theme.Reset)
 		} else if t.Done {
-			c.put(y, mainX, th.Muted+num+stReset)
-			c.put(y, mainX+4, th.Green+checkbox+" "+stReset)
-			c.put(y, mainX+6, prioColor+prio+" "+stReset)
-			c.put(y, mainX+8, th.Muted+stStrike+text+stReset)
+			c.put(y, mainX, theme.TH.Muted+num+theme.Reset)
+			c.put(y, mainX+4, theme.TH.Green+checkbox+" "+theme.Reset)
+			c.put(y, mainX+6, prioColor+prio+" "+theme.Reset)
+			c.put(y, mainX+8, theme.TH.Muted+theme.Strike+text+theme.Reset)
 		} else {
-			c.put(y, mainX, th.Muted+num+stReset)
-			c.put(y, mainX+4, th.Blue+checkbox+" "+stReset)
+			c.put(y, mainX, theme.TH.Muted+num+theme.Reset)
+			c.put(y, mainX+4, theme.TH.Blue+checkbox+" "+theme.Reset)
 			style := ""
-			if prioColor != th.Fg {
-				style = prioColor + stBold
+			if prioColor != theme.TH.Fg {
+				style = prioColor + theme.Bold
 			}
-			c.put(y, mainX+6, style+prio+" "+stReset)
-			c.put(y, mainX+8, th.Fg+text+stReset)
+			c.put(y, mainX+6, style+prio+" "+theme.Reset)
+			c.put(y, mainX+8, theme.TH.Fg+text+theme.Reset)
 		}
 	}
 }
@@ -313,7 +317,7 @@ var logoLines = []string{
 	"   ╚═╝   ╚═════╝ ╚═════╝  ╚═════╝ ",
 }
 
-func drawDashboard(c *canvas, app *App, w, h int) {
+func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	total, active, done := counts(app)
 	logoW := 36
 	x := (w - logoW) / 2
@@ -322,17 +326,17 @@ func drawDashboard(c *canvas, app *App, w, h int) {
 		y = (h - 18) / 2
 	}
 	// Logo: her satıra dönüşümlü mavi/cyan tonu (gradient hissi)
-	grad := []string{th.Blue, th.Blue, th.Cyan, th.Cyan, th.Magenta, th.Magenta}
+	grad := []string{theme.TH.Blue, theme.TH.Blue, theme.TH.Cyan, theme.TH.Cyan, theme.TH.Magenta, theme.TH.Magenta}
 	for i, line := range logoLines {
 		col := grad[i%len(grad)]
-		c.put(y+i, x, col+stBold+line+stReset)
+		c.put(y+i, x, col+theme.Bold+line+theme.Reset)
 	}
 	y += len(logoLines) + 1
-	sub := S.DashSubtitle
-	c.put(y, (w-dispLen(sub))/2, th.Muted+sub+stReset)
+	sub := i18n.S.DashSubtitle
+	c.put(y, (w-dispLen(sub))/2, theme.TH.Muted+sub+theme.Reset)
 	y += 2
-	stats := fmt.Sprintf(S.DashStatsFmt, active, done, total)
-	c.put(y, (w-dispLen(stats))/2, th.Fg+stats+stReset)
+	stats := fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)
+	c.put(y, (w-dispLen(stats))/2, theme.TH.Fg+stats+theme.Reset)
 	y += 2
 	// İlerleme çubuğu (merkezli)
 	barMax := 36
@@ -342,10 +346,10 @@ func drawDashboard(c *canvas, app *App, w, h int) {
 		pct = 100 * done / total
 	}
 	bar := fmt.Sprintf("%s %d%%", repeat("▓", filled)+repeat("░", barMax-filled), pct)
-	c.put(y, (w-dispLen(bar))/2, th.Green+bar+stReset)
+	c.put(y, (w-dispLen(bar))/2, theme.TH.Green+bar+theme.Reset)
 	y += 2
 	// Menü
-	items := DashboardItems()
+	items := todoapp.DashboardItems()
 	menuW := 44
 	mx := (w - menuW) / 2
 	for i, it := range items {
@@ -353,19 +357,19 @@ func drawDashboard(c *canvas, app *App, w, h int) {
 		label := "  " + it.Label
 		line := padRight(label, menuW-dispLen(it.Hint)-2) + it.Hint
 		if sel {
-			c.put(y+i, mx, th.TabBg+th.Blue+stBold+padRight("› "+disp(line, menuW-1), menuW)+stReset)
+			c.put(y+i, mx, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight("› "+disp(line, menuW-1), menuW)+theme.Reset)
 		} else {
-			c.put(y+i, mx, th.Fg+"  "+disp(line, menuW-2)+stReset)
+			c.put(y+i, mx, theme.TH.Fg+"  "+disp(line, menuW-2)+theme.Reset)
 		}
 	}
 	y += len(items) + 2
-	foot := S.DashFoot
-	c.put(y, (w-dispLen(foot))/2, th.Muted+foot+stReset)
+	foot := i18n.S.DashFoot
+	c.put(y, (w-dispLen(foot))/2, theme.TH.Muted+foot+theme.Reset)
 }
 
 // --- Komut satırı + statusline ---
 
-func drawCmdline(c *canvas, app *App, w, h int) {
+func drawCmdline(c *canvas, app *todoapp.App, w, h int) {
 	y := h - 2
 	text := ""
 	if app.Message != "" && app.InputMode == "" {
@@ -373,56 +377,56 @@ func drawCmdline(c *canvas, app *App, w, h int) {
 	} else if app.Count != "" || app.Pending != "" {
 		text = app.Count + app.Pending
 	} else if !app.Dashboard {
-		text = S.CmdlineHint
+		text = i18n.S.CmdlineHint
 	}
 	if text != "" {
-		c.put(y, 1, th.Fg+disp(text, w-10)+stReset)
+		c.put(y, 1, theme.TH.Fg+disp(text, w-10)+theme.Reset)
 	}
 	if mode := app.InputMode; mode != "" {
 		// input popup içinde zaten yazılıyor; cmdline boş kalsın
 	}
 }
 
-func drawStatusline(c *canvas, app *App, y, w int, vis []visItem) {
-	c.put(y-1, 0, th.Border+repeat("─", w)+stReset)
-	mode, modeBg := "NORMAL", th.BlueBg
+func drawStatusline(c *canvas, app *todoapp.App, y, w int, vis []store.VisibleItem) {
+	c.put(y-1, 0, theme.TH.Border+repeat("─", w)+theme.Reset)
+	mode, modeBg := "NORMAL", theme.TH.BlueBg
 	if app.InputMode != "" {
-		mode, modeBg = "INSERT", th.GreenBg
+		mode, modeBg = "INSERT", theme.TH.GreenBg
 		if app.InputMode == "search" {
-			mode, modeBg = "SEARCH", th.YellowBg
+			mode, modeBg = "SEARCH", theme.TH.YellowBg
 		}
 	} else if app.PaletteOpen {
-		mode, modeBg = "COMMAND", th.YellowBg
+		mode, modeBg = "COMMAND", theme.TH.YellowBg
 	}
-	c.put(y, 0, modeBg+th.Black+stBold+" "+mode+" "+stReset)
+	c.put(y, 0, modeBg+theme.TH.Black+theme.Bold+" "+mode+" "+theme.Reset)
 	left := " ◈ todo "
 	x := dispLen(" " + mode + " ")
-	c.put(y, x, th.BgDarkBg+th.Fg+left+stReset)
+	c.put(y, x, theme.TH.BgDarkBg+theme.TH.Fg+left+theme.Reset)
 	x += dispLen(left)
 	fileInfo := "todos.json"
 	if app.Query != "" {
 		fileInfo += "  /" + app.Query
 	}
-	c.put(y, x, th.Muted+fileInfo+stReset)
+	c.put(y, x, theme.TH.Muted+fileInfo+theme.Reset)
 	x += dispLen(fileInfo) + 2
 	if app.Pending != "" || app.Count != "" {
-		c.put(y, x, th.Magenta+app.Count+app.Pending+stReset)
+		c.put(y, x, theme.TH.Magenta+app.Count+app.Pending+theme.Reset)
 	}
 	pct := 0
 	if len(vis) > 0 {
 		pct = 100 * (app.Cursor + 1) / len(vis)
 	}
-	right := fmt.Sprintf("%s  %d%%  Ln %d  %s  UTF-8 ", S.Modes[app.FilterMode], pct, app.Cursor+1, time.Now().Format("15:04"))
-	c.put(y, w-dispLen(right)-1, th.Muted+right+stReset)
+	right := fmt.Sprintf("%s  %d%%  Ln %d  %s  UTF-8 ", i18n.S.Modes[app.FilterMode], pct, app.Cursor+1, time.Now().Format("15:04"))
+	c.put(y, w-dispLen(right)-1, theme.TH.Muted+right+theme.Reset)
 }
 
 // renderClassic: küçük terminaller (tema renkleriyle sade düzen)
-func renderClassic(app *App, w, h int) string {
+func renderClassic(app *todoapp.App, w, h int) string {
 	c := &canvas{w: w, h: h}
 	b := &c.b
 	b.WriteString("\033[H\033[2J")
 	if h < 8 || w < 24 {
-		b.WriteString(th.Muted + S.TooSmall + stReset)
+		b.WriteString(theme.TH.Muted + i18n.S.TooSmall + theme.Reset)
 		return b.String()
 	}
 	boxW := 80
@@ -443,25 +447,25 @@ func renderClassic(app *App, w, h int) string {
 		fmt.Fprintf(b, "\033[%d;%dH", y+1, x+1)
 		b.WriteString(s)
 	}
-	put(boxY, boxX, th.Border+"╭"+repeat("─", innerW)+"╮"+stReset)
+	put(boxY, boxX, theme.TH.Border+"╭"+repeat("─", innerW)+"╮"+theme.Reset)
 	for y := boxY + 1; y < boxY+boxH-1; y++ {
-		put(y, boxX, th.Border+"│"+stReset)
-		put(y, boxX+boxW-1, th.Border+"│"+stReset)
+		put(y, boxX, theme.TH.Border+"│"+theme.Reset)
+		put(y, boxX+boxW-1, theme.TH.Border+"│"+theme.Reset)
 	}
-	put(boxY+boxH-1, boxX, th.Border+"╰"+repeat("─", innerW)+"╯"+stReset)
+	put(boxY+boxH-1, boxX, theme.TH.Border+"╰"+repeat("─", innerW)+"╯"+theme.Reset)
 	total, active, done := counts(app)
-	put(boxY+1, boxX+1, th.Blue+stBold+" ◈ TODO"+stReset)
-	cs := fmt.Sprintf(S.ClassicCountsFmt, active, done)
-	put(boxY+1, boxX+boxW-1-dispLen(cs), th.Muted+cs+stReset)
+	put(boxY+1, boxX+1, theme.TH.Blue+theme.Bold+" ◈ TODO"+theme.Reset)
+	cs := fmt.Sprintf(i18n.S.ClassicCountsFmt, active, done)
+	put(boxY+1, boxX+boxW-1-dispLen(cs), theme.TH.Muted+cs+theme.Reset)
 	var tabs strings.Builder
-	for i, name := range S.Modes {
+	for i, name := range i18n.S.Modes {
 		if i == app.FilterMode {
 			tabs.WriteString(" [" + name + "] ")
 		} else {
 			tabs.WriteString("  " + name + "  ")
 		}
 	}
-	put(boxY+2, boxX+2, th.Muted+tabs.String()+stReset)
+	put(boxY+2, boxX+2, theme.TH.Muted+tabs.String()+theme.Reset)
 	listY0 := boxY + 4
 	page := boxY + boxH - 3 - listY0
 	if page < 1 {
@@ -479,20 +483,20 @@ func renderClassic(app *App, w, h int) string {
 	if app.Dashboard {
 		// Küçük terminalde de dashboard menüsü görünür olsun
 		// (Ctrl++ ile küçülen pencerede j/k görünmez menüyü kaydırmasın).
-		put(listY0, boxX+3, th.Muted+fmt.Sprintf(S.DashStatsFmt, active, done, total)+stReset)
-		for i, it := range DashboardItems() {
+		put(listY0, boxX+3, theme.TH.Muted+fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)+theme.Reset)
+		for i, it := range todoapp.DashboardItems() {
 			yy := listY0 + 2 + i
 			if yy >= boxY+boxH-2 {
 				break
 			}
 			if i == app.DashIndex {
-				put(yy, boxX+1, th.TabBg+th.Fg+stBold+padRight("› "+it.Label+"  "+it.Hint, innerW)+stReset)
+				put(yy, boxX+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight("› "+it.Label+"  "+it.Hint, innerW)+theme.Reset)
 			} else {
-				put(yy, boxX+3, th.Fg+disp(it.Label+"  "+it.Hint, innerW-2)+stReset)
+				put(yy, boxX+3, theme.TH.Fg+disp(it.Label+"  "+it.Hint, innerW-2)+theme.Reset)
 			}
 		}
 	} else if len(vis) == 0 {
-		put(listY0+1, boxX+3, th.Muted+S.ClassicEmpty+stReset)
+		put(listY0+1, boxX+3, theme.TH.Muted+i18n.S.ClassicEmpty+theme.Reset)
 	} else {
 		for r := 0; r < page; r++ {
 			pos := app.Offset + r
@@ -506,15 +510,15 @@ func renderClassic(app *App, w, h int) string {
 			}
 			prio := " "
 			if t.Priority > 0 && t.Priority < 4 {
-				prio = Priorities[t.Priority]
+				prio = store.Priorities[t.Priority]
 			}
 			line := fmt.Sprintf(" %s %s %s", checkbox, prio, t.Text)
 			if pos == app.Cursor {
-				put(listY0+r, boxX+1, th.TabBg+th.Fg+stBold+padRight(line, innerW)+stReset)
+				put(listY0+r, boxX+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, innerW)+theme.Reset)
 			} else if t.Done {
-				put(listY0+r, boxX+1, th.Muted+stStrike+disp(line, innerW)+stReset)
+				put(listY0+r, boxX+1, theme.TH.Muted+theme.Strike+disp(line, innerW)+theme.Reset)
 			} else {
-				put(listY0+r, boxX+1, th.Fg+disp(line, innerW)+stReset)
+				put(listY0+r, boxX+1, theme.TH.Fg+disp(line, innerW)+theme.Reset)
 			}
 		}
 	}
@@ -522,13 +526,13 @@ func renderClassic(app *App, w, h int) string {
 	// Sığarsa popup'lar klasik görünümde de çizilir; çok küçükse input satır içi kalır.
 	floatsOK := w >= 46 && h >= 11
 	if app.InputMode != "" && !floatsOK {
-		put(statusY, boxX+2, th.Blue+stBold+"> "+string(app.InputText)+stReset)
+		put(statusY, boxX+2, theme.TH.Blue+theme.Bold+"> "+string(app.InputText)+theme.Reset)
 		b.WriteString(fmt.Sprintf("\033[%d;%dH", statusY+1, boxX+2+2+app.InputPos+1))
 		b.WriteString("\033[?25h")
 	} else {
 		b.WriteString("\033[?25l")
-		put(statusY, boxX+2, th.Muted+disp(app.Message, innerW-6)+stReset)
-		put(boxY+boxH, boxX+1, th.Muted+disp(S.ClassicFoot, boxW)+stReset)
+		put(statusY, boxX+2, theme.TH.Muted+disp(app.Message, innerW-6)+theme.Reset)
+		put(boxY+boxH, boxX+1, theme.TH.Muted+disp(i18n.S.ClassicFoot, boxW)+theme.Reset)
 	}
 	if floatsOK {
 		if app.InputMode == "add" || app.InputMode == "edit" {

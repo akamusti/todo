@@ -1,17 +1,29 @@
-package main
+package tui
 
 import (
+	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/store"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 // Her boyutta (Ctrl++ ile küçülen pencere dahil) panic olmamalı,
 // küçük boyutta dashboard menüsü ve popup'lar yine görünmeli.
+
+func tempStore(t *testing.T) *store.Store {
+	t.Helper()
+	s := store.NewStore(filepath.Join(t.TempDir(), "t.json"))
+	s.Tasks = []store.Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s.Save()
+	return s
+}
+
 func TestRenderSizes(t *testing.T) {
 	sizes := [][2]int{{110, 28}, {72, 18}, {71, 17}, {60, 16}, {50, 14}, {30, 10}, {24, 8}, {200, 50}}
-	mkApp := func(dash bool) *App {
+	mkApp := func(dash bool) *todoapp.App {
 		s := tempStore(t)
-		a := NewApp(s)
+		a := todoapp.NewApp(s)
 		a.Dashboard = dash
 		return a
 	}

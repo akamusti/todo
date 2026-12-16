@@ -1,7 +1,8 @@
-package main
+package cli
 
 import (
 	"bytes"
+	"github.com/akamusti/todo/internal/store"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,8 +11,8 @@ import (
 func TestCLI(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "t.json")
-	s := NewStore(p)
-	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}}
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bir"}, {Text: "iki"}}
 	s.Save()
 
 	run := func(vars ...string) (int, string, string) {
@@ -29,7 +30,7 @@ func TestCLI(t *testing.T) {
 	if code, _, _ := run("done", "1"); code != 0 {
 		t.Fatal("done code")
 	}
-	if st := NewStore(p); !st.Tasks[0].Done {
+	if st := store.NewStore(p); !st.Tasks[0].Done {
 		t.Fatal("done uygulanmadı")
 	}
 	if code, _, err := run("done", "99"); code != 2 || !strings.Contains(err, "geçersiz") {
@@ -38,7 +39,7 @@ func TestCLI(t *testing.T) {
 	if code, _, _ := run("rm", "1"); code != 0 {
 		t.Fatal("rm code")
 	}
-	if st := NewStore(p); len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" {
+	if st := store.NewStore(p); len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" {
 		t.Fatalf("rm: %+v", st.Tasks)
 	}
 }
@@ -46,15 +47,15 @@ func TestCLI(t *testing.T) {
 func TestCLIRemoveDuplicateNumbers(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "t.json")
-	s := NewStore(p)
-	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
 	s.Save()
 	var out, errb bytes.Buffer
 	code := runWithFile(p, []string{"rm", "1", "1"}, &out, &errb)
 	if code != 0 {
 		t.Fatalf("code %d err %q", code, errb.String())
 	}
-	st := NewStore(p)
+	st := store.NewStore(p)
 	if len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" || st.Tasks[1].Text != "üç" {
 		t.Fatalf("rm 1 1 yanlış sildi: %+v", st.Tasks)
 	}
@@ -63,8 +64,8 @@ func TestCLIRemoveDuplicateNumbers(t *testing.T) {
 func TestCLIOddArgs(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "t.json")
-	s := NewStore(p)
-	s.Tasks = []Task{{Text: "bir"}}
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bir"}}
 	s.Save()
 	run := func(vars ...string) (int, string, string) {
 		var out, errb bytes.Buffer
@@ -80,7 +81,7 @@ func TestCLIOddArgs(t *testing.T) {
 	if code, _, _ := run("add", "-p"); code != 2 {
 		t.Fatalf("bare -p code=%d", code)
 	}
-	if st := NewStore(p); len(st.Tasks) != 1 {
+	if st := store.NewStore(p); len(st.Tasks) != 1 {
 		t.Fatalf("bare -p görev ekledi: %+v", st.Tasks)
 	}
 	// -p3 ve --priority=2 formları
@@ -90,7 +91,7 @@ func TestCLIOddArgs(t *testing.T) {
 	if code, _, _ := run("add", "--priority=2", "orta"); code != 0 {
 		t.Fatal("--priority=2")
 	}
-	st := NewStore(p)
+	st := store.NewStore(p)
 	if st.Tasks[1].Priority != 3 || st.Tasks[2].Priority != 2 {
 		t.Fatalf("öncelik formları: %+v", st.Tasks)
 	}
@@ -98,5 +99,5 @@ func TestCLIOddArgs(t *testing.T) {
 
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
-	return run(argv, out, errb)
+	return Run(argv, out, errb)
 }

@@ -1,7 +1,9 @@
-package main
+package tui
 
 import (
 	"bufio"
+	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/store"
 	"os"
 	"os/signal"
 	"strings"
@@ -54,23 +56,23 @@ func restoreTerm(fd uintptr, old *syscall.Termios) {
 
 type keyReader struct{ r *bufio.Reader }
 
-func (k *keyReader) next() (Key, bool) {
+func (k *keyReader) next() (todoapp.Key, bool) {
 	rn, _, err := k.r.ReadRune()
 	if err != nil {
-		return Key{}, false
+		return todoapp.Key{}, false
 	}
 	switch rn {
 	case 27:
 		if k.r.Buffered() == 0 {
-			return Key{Type: KeyEsc}, true
+			return todoapp.Key{Type: todoapp.KeyEsc}, true
 		}
 		b, err := k.r.ReadByte()
 		if err != nil {
-			return Key{Type: KeyEsc}, true
+			return todoapp.Key{Type: todoapp.KeyEsc}, true
 		}
 		if b != '[' && b != 'O' {
 			k.r.UnreadByte()
-			return Key{Type: KeyEsc}, true
+			return todoapp.Key{Type: todoapp.KeyEsc}, true
 		}
 		var seq []byte
 		for {
@@ -89,68 +91,68 @@ func (k *keyReader) next() (Key, bool) {
 		s := string(seq)
 		switch {
 		case strings.HasSuffix(s, "A"):
-			return Key{Type: KeyUp}, true
+			return todoapp.Key{Type: todoapp.KeyUp}, true
 		case strings.HasSuffix(s, "B"):
-			return Key{Type: KeyDown}, true
+			return todoapp.Key{Type: todoapp.KeyDown}, true
 		case strings.HasSuffix(s, "C"):
-			return Key{Type: KeyRight}, true
+			return todoapp.Key{Type: todoapp.KeyRight}, true
 		case strings.HasSuffix(s, "D"):
-			return Key{Type: KeyLeft}, true
+			return todoapp.Key{Type: todoapp.KeyLeft}, true
 		case strings.HasSuffix(s, "H"):
-			return Key{Type: KeyHome}, true
+			return todoapp.Key{Type: todoapp.KeyHome}, true
 		case strings.HasSuffix(s, "F"):
-			return Key{Type: KeyEnd}, true
+			return todoapp.Key{Type: todoapp.KeyEnd}, true
 		case s == "Z":
-			return Key{Type: KeyBacktab}, true
+			return todoapp.Key{Type: todoapp.KeyBacktab}, true
 		case strings.HasPrefix(s, "5"):
-			return Key{Type: KeyPgUp}, true
+			return todoapp.Key{Type: todoapp.KeyPgUp}, true
 		case strings.HasPrefix(s, "6"):
-			return Key{Type: KeyPgDn}, true
+			return todoapp.Key{Type: todoapp.KeyPgDn}, true
 		case strings.HasPrefix(s, "3"):
-			return Key{Type: KeyDelete}, true
+			return todoapp.Key{Type: todoapp.KeyDelete}, true
 		case strings.HasPrefix(s, "1") || strings.HasPrefix(s, "7"):
-			return Key{Type: KeyHome}, true
+			return todoapp.Key{Type: todoapp.KeyHome}, true
 		case strings.HasPrefix(s, "4") || strings.HasPrefix(s, "8"):
-			return Key{Type: KeyEnd}, true
+			return todoapp.Key{Type: todoapp.KeyEnd}, true
 		}
-		return Key{Type: KeyEsc}, true
+		return todoapp.Key{Type: todoapp.KeyEsc}, true
 	case '\r', '\n':
-		return Key{Type: KeyEnter}, true
+		return todoapp.Key{Type: todoapp.KeyEnter}, true
 	case '\t':
-		return Key{Type: KeyTab}, true
+		return todoapp.Key{Type: todoapp.KeyTab}, true
 	case 127, 8:
-		return Key{Type: KeyBackspace}, true
+		return todoapp.Key{Type: todoapp.KeyBackspace}, true
 	case 3:
-		return Key{Type: KeyCtrlC}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlC}, true
 	case 4:
-		return Key{Type: KeyCtrlD}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlD}, true
 	case 21:
-		return Key{Type: KeyCtrlU}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlU}, true
 	case 23:
-		return Key{Type: KeyCtrlW}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlW}, true
 	case 1:
-		return Key{Type: KeyCtrlA}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlA}, true
 	case 5:
-		return Key{Type: KeyCtrlE}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlE}, true
 	case 11:
-		return Key{Type: KeyCtrlK}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlK}, true
 	case 16:
-		return Key{Type: KeyCtrlP}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlP}, true
 	case 14:
-		return Key{Type: KeyCtrlN}, true
+		return todoapp.Key{Type: todoapp.KeyCtrlN}, true
 	default:
-		return Key{Type: KeyRune, Rune: rn}, true
+		return todoapp.Key{Type: todoapp.KeyRune, Rune: rn}, true
 	}
 }
 
-func runTUI(store *Store) int {
+func Run(store *store.Store) int {
 	fd := os.Stdin.Fd()
 	old, ok := makeRaw(fd)
 	out := bufio.NewWriter(os.Stdout)
 	out.WriteString("\033[?1049h\033[?25l")
 	out.Flush()
 
-	app := NewApp(store)
+	app := todoapp.NewApp(store)
 	reader := &keyReader{r: bufio.NewReader(os.Stdin)}
 
 	defer func() {
@@ -164,7 +166,7 @@ func runTUI(store *Store) int {
 	// Tuşları ayrı goroutine'de oku; ana döngü SIGWINCH'te de uyanabilsin.
 	// (Ctrl++ ile font büyüyünce terminal boyutu değişir, tuş basılmadan da
 	//  ekranın yeni boyuta göre yeniden çizilmesi gerekir.)
-	keyCh := make(chan Key, 32)
+	keyCh := make(chan todoapp.Key, 32)
 	go func() {
 		for {
 			k, okRead := reader.next()
