@@ -186,6 +186,22 @@ func TestCtrlCInInputCancels(t *testing.T) {
 	}
 }
 
+func TestEscCancelsPendingOnly(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.Query = "i" // bir, iki görünür
+	a.HandleKey(keyR('j'))
+	if a.Cursor != 1 {
+		t.Fatalf("setup cursor %d", a.Cursor)
+	}
+	a.HandleKey(keyR('g')) // pending
+	a.HandleKey(Key{Type: KeyEsc})
+	if a.Cursor != 1 || a.Query != "i" {
+		t.Fatalf("Esc sadece pending'i iptal etmeliydi: cursor=%d query=%q", a.Cursor, a.Query)
+	}
+}
+
 func TestDashboard(t *testing.T) {
 	s := tempStore(t)
 	a := NewApp(s)

@@ -620,6 +620,9 @@ func (a *App) HandleKey(k Key) {
 	if a.Pending != "" {
 		p := a.Pending
 		a.Pending = ""
+		if k.Type == KeyEsc {
+			return // Esc yalnızca bekleyen tuşu iptal eder
+		}
 		if p == "g" && k.Type == KeyRune && k.Rune == 'g' {
 			a.Cursor = 0
 			a.Count = ""
