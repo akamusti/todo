@@ -182,35 +182,31 @@ func (a *App) deleteCurrentLocked() {
 }
 
 func (a *App) MoveTask(delta int) {
-	cur, ok := a.Current()
-	if !ok {
+	// Filtreli görünümde komşu GÖRÜNÜR göreve göre taşı:
+	// gizli görevlerin üstüne atlamak görünürde hiçbir şey yapmıyor gibi görünürdü.
+	vis := a.Visible()
+	if len(vis) == 0 {
 		return
 	}
-	target := cur.Index + delta
-	if target < 0 {
-		target = 0
+	a.ClampCursor()
+	targetPos := a.Cursor + delta
+	if targetPos < 0 {
+		targetPos = 0
 	}
-	if target > len(a.Store.Tasks)-1 {
-		target = len(a.Store.Tasks) - 1
+	if targetPos > len(vis)-1 {
+		targetPos = len(vis) - 1
 	}
-	if target == cur.Index {
+	if targetPos == a.Cursor {
 		return
 	}
+	src := vis[a.Cursor].Index
+	dst := vis[targetPos].Index
 	a.Snapshot()
-	t := a.Store.Tasks[cur.Index]
-	a.Store.Tasks = append(a.Store.Tasks[:cur.Index], a.Store.Tasks[cur.Index+1:]...)
-	a.Store.Tasks = append(a.Store.Tasks, store.Task{})
-	copy(a.Store.Tasks[target+1:], a.Store.Tasks[target:])
-	a.Store.Tasks[target] = t
+	a.Store.Tasks[src], a.Store.Tasks[dst] = a.Store.Tasks[dst], a.Store.Tasks[src]
 	if !a.saveOK() {
 		return
 	}
-	for pos, it := range a.Visible() {
-		if it.Index == target {
-			a.Cursor = pos
-			break
-		}
-	}
+	a.Cursor = targetPos
 }
 
 func (a *App) CyclePriority() {

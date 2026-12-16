@@ -444,3 +444,21 @@ func TestStaleIndicesClamped(t *testing.T) {
 		t.Fatalf("negatif Offset clamp'lenmeliydi: %d", a.Offset)
 	}
 }
+
+func TestMoveTaskInFilteredView(t *testing.T) {
+	s := tempStore(t)
+	s.Tasks = []store.Task{{Text: "A"}, {Text: "B", Done: true}, {Text: "C"}}
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.FilterMode = 1       // sadece aktif: A, C görünür
+	a.HandleKey(keyR('j')) // C'ye in
+	if cur, _ := a.Current(); cur.Task.Text != "C" {
+		t.Fatalf("setup: %q", cur.Task.Text)
+	}
+	a.HandleKey(keyR('K')) // görünürde üste taşı
+	vis := a.Visible()
+	if len(vis) != 2 || vis[0].Task.Text != "C" || vis[1].Task.Text != "A" {
+		t.Fatalf("görünür sıra C,A olmalıydı, ham liste: %+v", s.Tasks)
+	}
+}
