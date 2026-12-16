@@ -419,3 +419,13 @@ func TestSearchArrowsNavigate(t *testing.T) {
 		t.Fatalf("yukarı ok geri dönmeliydi, cursor=%d", a.Cursor)
 	}
 }
+
+func TestSettingsReopenResetsIndex(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.SettingsIndex = 2
+	a.HandleKey(keyR(','))
+	if !a.ShowSettings || a.SettingsIndex != 0 {
+		t.Fatalf("ayarlar başa dönmeliydi: show=%v idx=%d", a.ShowSettings, a.SettingsIndex)
+	}
+}

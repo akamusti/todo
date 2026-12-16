@@ -39,7 +39,7 @@ func (a *App) ExecuteDashboard(id string) {
 	case "whichkey":
 		a.ShowWhichKey = true
 	case "settings":
-		a.ShowSettings = true
+		a.OpenSettings()
 	case "help":
 		a.ShowHelp = true
 	case "quit":
@@ -79,7 +79,7 @@ func (a *App) HandleDashboardKey(k Key) {
 	case k.Type == KeyRune && k.Rune == '/':
 		a.ExecuteDashboard("search")
 	case k.Type == KeyRune && k.Rune == ',':
-		a.ShowSettings = true
+		a.OpenSettings()
 	case k.Type == KeyRune && k.Rune == 'g':
 		a.DashIndex = 0
 	case k.Type == KeyRune && k.Rune == 'G':
