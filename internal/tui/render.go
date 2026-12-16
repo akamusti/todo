@@ -394,9 +394,21 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	total, active, done := counts(app)
 	logoW := 36
 	x := (w - logoW) / 2
-	y := 2
-	if h > 24 {
-		y = (h - 18) / 2
+	// İçerik komut satırının (h-2) üstünde kalmalı; sığmazsa boşlukları kıs.
+	items0 := todoapp.DashboardItems()
+	gap, blank := 2, 1
+	contentH := len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
+	if contentH > h-2 {
+		gap, blank = 1, 1
+		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
+	}
+	if contentH > h-2 {
+		blank = 0
+		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
+	}
+	y := (h - 2 - contentH) / 2
+	if y < 0 {
+		y = 0
 	}
 	// Logo: her satıra dönüşümlü mavi/cyan tonu (gradient hissi)
 	grad := []string{theme.TH.Blue, theme.TH.Blue, theme.TH.Cyan, theme.TH.Cyan, theme.TH.Magenta, theme.TH.Magenta}
@@ -404,13 +416,13 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 		col := grad[i%len(grad)]
 		c.put(y+i, x, col+theme.Bold+line+theme.Reset)
 	}
-	y += len(logoLines) + 1
+	y += len(logoLines) + blank
 	sub := i18n.S.DashSubtitle
 	c.put(y, (w-dispLen(sub))/2, theme.TH.Muted+sub+theme.Reset)
-	y += 2
+	y += gap
 	stats := fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)
 	c.put(y, (w-dispLen(stats))/2, theme.TH.Fg+stats+theme.Reset)
-	y += 2
+	y += gap
 	// İlerleme çubuğu (merkezli)
 	barMax := 36
 	filled, pct := 0, 0
@@ -420,7 +432,7 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	}
 	bar := fmt.Sprintf("%s %d%%", repeat("▓", filled)+repeat("░", barMax-filled), pct)
 	c.put(y, (w-dispLen(bar))/2, theme.TH.Green+bar+theme.Reset)
-	y += 2
+	y += gap
 	// Menü
 	items := todoapp.DashboardItems()
 	menuW := 44
@@ -435,7 +447,7 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 			c.put(y+i, mx, theme.TH.Fg+"  "+disp(line, menuW-2)+theme.Reset)
 		}
 	}
-	y += len(items) + 2
+	y += len(items) + gap
 	foot := i18n.S.DashFoot
 	c.put(y, (w-dispLen(foot))/2, theme.TH.Muted+foot+theme.Reset)
 }
