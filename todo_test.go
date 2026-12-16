@@ -444,6 +444,25 @@ func TestDashboardEOpensEditor(t *testing.T) {
 	}
 }
 
+func TestSaveErrorSurfacedInTUI(t *testing.T) {
+	dir := t.TempDir()
+	ro := filepath.Join(dir, "ro")
+	if err := os.Mkdir(ro, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(filepath.Join(ro, "t.json")) // seed kayıt da başarısız olabilir
+	if err := os.Chmod(ro, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(ro, 0o755) })
+	a := NewApp(store)
+	a.Dashboard = false
+	a.HandleKey(keyR(' '))
+	if !strings.Contains(a.Message, "Kaydedilemedi") {
+		t.Fatalf("kayıt hatası kullanıcıya gösterilmeliydi, mesaj=%q", a.Message)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)

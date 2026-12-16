@@ -186,6 +186,15 @@ func (a *App) Snapshot() {
 
 func (a *App) Say(msg string) { a.Message = msg }
 
+// saveOK kaydeder; hata olursa kullanıcıya mesaj basar ve false döner.
+func (a *App) saveOK() bool {
+	if err := a.Store.Save(); err != nil {
+		a.Say("Kaydedilemedi: " + err.Error())
+		return false
+	}
+	return true
+}
+
 func (a *App) TakeCount() int {
 	n := 1
 	if a.Count != "" {
@@ -210,7 +219,9 @@ func (a *App) ToggleCurrent() {
 	}
 	a.Snapshot()
 	cur.Task.Done = !cur.Task.Done
-	a.Store.Save()
+	if !a.saveOK() {
+		return
+	}
 	if cur.Task.Done {
 		a.Say("Tamamlandı ✓")
 	} else {
@@ -232,7 +243,9 @@ func (a *App) deleteCurrentLocked() {
 	idx := vis[a.Cursor].Index
 	text := vis[a.Cursor].Task.Text
 	a.Store.Tasks = append(a.Store.Tasks[:idx], a.Store.Tasks[idx+1:]...)
-	a.Store.Save()
+	if !a.saveOK() {
+		return
+	}
 	a.ClampCursor()
 	a.Say("Silindi: " + text + "  (u = geri al)")
 }
@@ -258,7 +271,9 @@ func (a *App) MoveTask(delta int) {
 	a.Store.Tasks = append(a.Store.Tasks, Task{})
 	copy(a.Store.Tasks[target+1:], a.Store.Tasks[target:])
 	a.Store.Tasks[target] = t
-	a.Store.Save()
+	if !a.saveOK() {
+		return
+	}
 	for pos, it := range a.Visible() {
 		if it.Index == target {
 			a.Cursor = pos
@@ -274,7 +289,9 @@ func (a *App) CyclePriority() {
 	}
 	a.Snapshot()
 	cur.Task.Priority = (cur.Task.Priority + 1) % 4
-	a.Store.Save()
+	if !a.saveOK() {
+		return
+	}
 	a.Say("Öncelik: " + PriorityNames[cur.Task.Priority])
 }
 
@@ -285,7 +302,9 @@ func (a *App) Undo() {
 	}
 	a.Store.Tasks = a.UndoStack[len(a.UndoStack)-1]
 	a.UndoStack = a.UndoStack[:len(a.UndoStack)-1]
-	a.Store.Save()
+	if !a.saveOK() {
+		return
+	}
 	a.ClampCursor()
 	a.Say("Geri alındı (u)")
 }
@@ -347,7 +366,9 @@ func (a *App) SubmitInput() {
 		a.Store.Tasks = append(a.Store.Tasks, Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
 		a.Store.Tasks[idx] = Task{Text: text, Created: nowStr()}
-		a.Store.Save()
+		if !a.saveOK() {
+			return
+		}
 		if a.FilterMode == 2 {
 			a.FilterMode = 0
 		}
@@ -364,7 +385,9 @@ func (a *App) SubmitInput() {
 		if cur, ok := a.Current(); ok {
 			a.Snapshot()
 			cur.Task.Text = text
-			a.Store.Save()
+			if !a.saveOK() {
+				return
+			}
 			a.Say("Güncellendi")
 		}
 	}
@@ -584,7 +607,9 @@ func (a *App) ExecutePalette(id string) {
 			}
 		}
 		a.Store.Tasks = keep
-		a.Store.Save()
+		if !a.saveOK() {
+			return
+		}
 		a.ClampCursor()
 		a.Say(strconv.Itoa(n) + " bitmiş görev temizlendi")
 	case "quit":
