@@ -387,3 +387,14 @@ func TestSettingsTogglePersists(t *testing.T) {
 		t.Fatal("Esc ayarları kapatmalı")
 	}
 }
+
+func TestDeleteWithStaleCursorDoesNotPanic(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.Cursor = 99 // bayat/bozuk imleç durumu
+	a.DeleteCurrent()
+	if len(s.Tasks) != 2 {
+		t.Fatalf("clamp sonrası son görev silinmeliydi: %+v", s.Tasks)
+	}
+}

@@ -167,6 +167,7 @@ func (a *App) deleteCurrentLocked() {
 	if len(vis) == 0 {
 		return
 	}
+	a.ClampCursor() // bayat imleç panic yapmasın
 	idx := vis[a.Cursor].Index
 	text := vis[a.Cursor].Task.Text
 	a.Store.Tasks = append(a.Store.Tasks[:idx], a.Store.Tasks[idx+1:]...)
