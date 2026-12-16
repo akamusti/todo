@@ -164,3 +164,23 @@ func TestWaitReadableGuardsBadFd(t *testing.T) {
 		t.Error("FD_SETSIZE üstü fd okunabilir sayılmamalı (panic de olmamalı)")
 	}
 }
+
+func TestSmallTerminalPopupsVisible(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.OpenPalette()
+	if out := render(a, 30, 10); !strings.Contains(out, "Komut") {
+		t.Fatal("küçük terminalde palet başlığı görünmeliydi")
+	}
+	a.PaletteOpen = false
+	a.OpenSettings()
+	if out := render(a, 30, 10); !strings.Contains(out, "Ayarlar") {
+		t.Fatal("küçük terminalde ayarlar başlığı görünmeliydi")
+	}
+	a.ShowSettings = false
+	a.StartInput("add", "kısa")
+	if out := render(a, 30, 10); !strings.Contains(out, "kısa") {
+		t.Fatal("küçük terminalde input popup'ı görünmeliydi")
+	}
+}

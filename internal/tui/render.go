@@ -574,42 +574,33 @@ func renderClassic(app *todoapp.App, w, h int) string {
 		}
 	}
 	statusY := boxY + boxH - 2
-	// Sığarsa popup'lar klasik görünümde de çizilir; çok küçükse input satır içi kalır.
-	floatsOK := w >= 46 && h >= 11
-	if app.InputMode != "" && !floatsOK {
-		seg, cur := windowText(app.InputText, app.InputPos, innerW-6)
-		put(statusY, boxX+2, theme.TH.Blue+theme.Bold+"> "+seg+theme.Reset)
-		b.WriteString(fmt.Sprintf("\033[%d;%dH", statusY+1, boxX+4+cur+1))
-		b.WriteString("\033[?25h")
-	} else {
-		b.WriteString("\033[?25l")
-		put(statusY, boxX+2, theme.TH.Muted+disp(app.Message, innerW-6)+theme.Reset)
-		put(boxY+boxH, boxX+1, theme.TH.Muted+disp(i18n.S.ClassicFoot, boxW)+theme.Reset)
+	b.WriteString("\033[?25l")
+	put(statusY, boxX+2, theme.TH.Muted+disp(app.Message, innerW-6)+theme.Reset)
+	put(boxY+boxH, boxX+1, theme.TH.Muted+disp(i18n.S.ClassicFoot, boxW)+theme.Reset)
+	// Popup'lar her boyda çizilir (floatBox ekrana sığacak şekilde kısaltır);
+	// aksi hâlde küçük terminalde basılan tuş görünmez popup'ı kapatırdı.
+	if app.InputMode == "add" || app.InputMode == "edit" {
+		drawInputFloat(c, app, w, h)
+	} else if app.InputMode == "search" {
+		drawSearchFloat(c, app, w, h)
 	}
-	if floatsOK {
-		if app.InputMode == "add" || app.InputMode == "edit" {
-			drawInputFloat(c, app, w, h)
-		} else if app.InputMode == "search" {
-			drawSearchFloat(c, app, w, h)
-		}
-		if app.ConfirmDelete {
-			drawConfirmFloat(c, app, w, h)
-		}
-		if app.ShowSettings {
-			drawSettingsFloat(c, app, w, h)
-		}
-		if app.ShowWhichKey {
-			drawWhichKey(c, w, h)
-		}
-		if app.PaletteOpen {
-			drawPalette(c, app, w, h)
-		}
-		if app.ShowHelp {
-			drawHelpFloat(c, w, h)
-		}
-		if app.Message != "" && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
-			drawToast(c, app, w, h)
-		}
+	if app.ConfirmDelete {
+		drawConfirmFloat(c, app, w, h)
+	}
+	if app.ShowSettings {
+		drawSettingsFloat(c, app, w, h)
+	}
+	if app.ShowWhichKey {
+		drawWhichKey(c, w, h)
+	}
+	if app.PaletteOpen {
+		drawPalette(c, app, w, h)
+	}
+	if app.ShowHelp {
+		drawHelpFloat(c, w, h)
+	}
+	if app.Message != "" && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
+		drawToast(c, app, w, h)
 	}
 	return b.String()
 }
