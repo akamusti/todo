@@ -429,3 +429,18 @@ func TestSettingsReopenResetsIndex(t *testing.T) {
 		t.Fatalf("ayarlar başa dönmeliydi: show=%v idx=%d", a.ShowSettings, a.SettingsIndex)
 	}
 }
+
+func TestStaleIndicesClamped(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.DashIndex = 99
+	a.HandleKey(Key{Type: KeyEnter}) // panic olmamalı, ilk öğeyi açmalı
+	if a.Dashboard {
+		t.Fatal("DashIndex=99 iken Enter ilk öğeyi (Görevleri aç) seçmeliydi")
+	}
+	a.Offset = -5
+	a.ClampCursor()
+	if a.Offset < 0 {
+		t.Fatalf("negatif Offset clamp'lenmeliydi: %d", a.Offset)
+	}
+}

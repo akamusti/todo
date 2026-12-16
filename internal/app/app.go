@@ -83,6 +83,9 @@ func (a *App) Visible() []store.VisibleItem {
 }
 
 func (a *App) ClampCursor() {
+	if a.Offset < 0 {
+		a.Offset = 0
+	}
 	n := len(a.Visible())
 	if n == 0 {
 		a.Cursor = 0

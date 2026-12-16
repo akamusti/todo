@@ -49,6 +49,9 @@ func (a *App) ExecuteDashboard(id string) {
 
 func (a *App) HandleDashboardKey(k Key) {
 	items := DashboardItems()
+	if a.DashIndex < 0 || a.DashIndex >= len(items) {
+		a.DashIndex = 0 // bayat indeks panic yapmasın
+	}
 	switch {
 	case k.Type == KeyDown || (k.Type == KeyRune && k.Rune == 'j'):
 		a.DashIndex++
