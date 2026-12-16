@@ -24,3 +24,27 @@ func TestLoadNormalizesCase(t *testing.T) {
 		t.Fatalf("Load kayıtlı tercihi (en) dönmeliydi, env ile ezilmemeli: %+v", c)
 	}
 }
+
+func TestCorruptConfigBackedUp(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p, []byte("{bozuk"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", p)
+	c := Load()
+	if c.Lang != "tr" || c.Theme != "night" {
+		t.Fatalf("bozuk config varsayılanlara düşmeliydi: %+v", c)
+	}
+	bak, err := os.ReadFile(p + ".bak")
+	if err != nil || string(bak) != "{bozuk" {
+		t.Fatalf(".bak yedeği olmalıydı: %q err=%v", bak, err)
+	}
+	if err := os.WriteFile(p+".bak", []byte("isaret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = Load()
+	bak, _ = os.ReadFile(p + ".bak")
+	if string(bak) != "isaret" {
+		t.Fatalf("var olan .bak ezilmemeliydi: %q", bak)
+	}
+}

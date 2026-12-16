@@ -32,9 +32,16 @@ func ConfigPath() string {
 
 func Load() Config {
 	c := Config{Lang: "tr", Theme: "night"}
-	if data, err := os.ReadFile(ConfigPath()); err == nil {
+	path := ConfigPath()
+	if data, err := os.ReadFile(path); err == nil {
 		var raw Config
-		if json.Unmarshal(data, &raw) == nil {
+		if json.Unmarshal(data, &raw) != nil {
+			// Bozuk config'i ilk kayıtta ezmeden önce yedekle (varsa ezme).
+			bak := path + ".bak"
+			if _, statErr := os.Stat(bak); os.IsNotExist(statErr) {
+				_ = os.WriteFile(bak, data, 0o644)
+			}
+		} else {
 			if v := strings.ToLower(raw.Lang); v == "en" || v == "tr" {
 				c.Lang = v
 			}
