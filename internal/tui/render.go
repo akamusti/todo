@@ -272,7 +272,12 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 		}
 		row++
 	}
-	row++
+	// Küçük yükseklikte kompakt düzen: boşlukları ve öncelik lejantını atla,
+	// ki İSTATİSTİK cmdline/statusline altına taşmasın.
+	compact := cmdY < 22
+	if !compact {
+		row++
+	}
 	section(i18n.S.SectionProgress)
 	barMax := sideW - 8
 	filled, pct := 0, 0
@@ -281,14 +286,17 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 		pct = 100 * done / total
 	}
 	c.put(row, 1, theme.TH.Green+repeat("▓", filled)+theme.TH.Border+repeat("░", barMax-filled)+theme.Reset+" "+theme.TH.Fg+fmt.Sprintf("%d%%", pct)+theme.Reset)
-	row += 2
-	section(i18n.S.SectionPriority)
-	c.put(row, 1, theme.TH.Red+theme.Bold+" ! "+theme.Reset+theme.TH.Fg+i18n.S.PrioHigh+theme.Reset)
 	row++
-	c.put(row, 1, theme.TH.Yellow+theme.Bold+" * "+theme.Reset+theme.TH.Fg+i18n.S.PrioMedium+theme.Reset)
-	row++
-	c.put(row, 1, theme.TH.Blue+theme.Bold+" ↓ "+theme.Reset+theme.TH.Fg+i18n.S.PrioLow+theme.Reset)
-	row += 2
+	if !compact {
+		row++
+		section(i18n.S.SectionPriority)
+		c.put(row, 1, theme.TH.Red+theme.Bold+" ! "+theme.Reset+theme.TH.Fg+i18n.S.PrioHigh+theme.Reset)
+		row++
+		c.put(row, 1, theme.TH.Yellow+theme.Bold+" * "+theme.Reset+theme.TH.Fg+i18n.S.PrioMedium+theme.Reset)
+		row++
+		c.put(row, 1, theme.TH.Blue+theme.Bold+" ↓ "+theme.Reset+theme.TH.Fg+i18n.S.PrioLow+theme.Reset)
+		row++
+	}
 	section(i18n.S.SectionStats)
 	c.put(row, 1, theme.TH.Muted+" "+i18n.S.StatTotal+"  "+theme.Reset+theme.TH.Fg+fmt.Sprintf("%d", total)+theme.Reset)
 	row++
@@ -301,7 +309,7 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 	}
 	// Sidebar altı ipuçları
 	footY := cmdY - 2
-	if footY > row+1 {
+	if footY >= row && footY+1 < cmdY {
 		c.put(footY, 1, theme.TH.Muted+i18n.S.SidebarFoot1+theme.Reset)
 		c.put(footY+1, 1, theme.TH.Muted+i18n.S.SidebarFoot2+theme.Reset)
 	}

@@ -313,3 +313,14 @@ func TestStatuslineLongQueryTruncated(t *testing.T) {
 		t.Fatalf("uzun sorgu statusline'ı ezmemeliydi (q sayısı=%d): %q", n, last)
 	}
 }
+
+func TestSidebarStatsVisibleAtSmallHeight(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	lines := simulateScreen(render(a, 110, 18), 110, 18)
+	joined := strings.Join(lines, "\n")
+	if !strings.Contains(joined, "İSTATİSTİK") || !strings.Contains(joined, "toplam") || !strings.Contains(joined, "biten") {
+		t.Fatalf("h=18'de istatistik görünmeliydi:\n%s", joined)
+	}
+}
