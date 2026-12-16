@@ -83,6 +83,11 @@ func (s *Store) Load() {
 	var raw []Task
 	if err := json.Unmarshal(data, &raw); err != nil {
 		s.Tasks = []Task{}
+		// Bozuk dosyayı ilk kayıtta ezmeden önce .bak olarak yedekle (varsa ezme).
+		bak := s.Path + ".bak"
+		if _, statErr := os.Stat(bak); os.IsNotExist(statErr) {
+			_ = os.WriteFile(bak, data, 0o644)
+		}
 		return
 	}
 	s.Tasks = []Task{}

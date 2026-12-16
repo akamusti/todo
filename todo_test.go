@@ -463,6 +463,28 @@ func TestSaveErrorSurfacedInTUI(t *testing.T) {
 	}
 }
 
+func TestCorruptFileBackedUp(t *testing.T) {
+	dir := t.TempDir()
+	pth := filepath.Join(dir, "todos.json")
+	if err := os.WriteFile(pth, []byte("{bozuk veri"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = NewStore(pth)
+	bak, err := os.ReadFile(pth + ".bak")
+	if err != nil || string(bak) != "{bozuk veri" {
+		t.Fatalf("bozuk dosyanın .bak yedeği olmalıydı: %q err=%v", bak, err)
+	}
+	// İkinci yüklemede mevcut .bak ezilmemeli
+	if err := os.WriteFile(pth+".bak", []byte("isaret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = NewStore(pth)
+	bak, _ = os.ReadFile(pth + ".bak")
+	if string(bak) != "isaret" {
+		t.Fatalf("var olan .bak ezilmemeliydi: %q", bak)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
