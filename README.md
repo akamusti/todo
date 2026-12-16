@@ -1,8 +1,7 @@
 # todo — Terminal Todo Listesi
 
 Neovim tarzı klavye kısayollarına sahip, hafif ve temiz bir terminal todo uygulaması.
-Tek dosyalık Python programı (`todo.py`); standart kütüphane dışında hiçbir bağımlılığı yoktur.
-Kurulumdan sonra `python` yazmana gerek yok — her yerden `todo` yazman yeterli.
+**Go** ile yazıldı, dış bağımlılığı yoktur; kurulumdan sonra `todo` tek başına çalışan bir binary'dir.
 
 ```text
 ╭──────────────────────────────────────────────────────────────────────────────╮
@@ -26,23 +25,32 @@ j/k hareket · gg/G baş/son · Space ✓ · i ekle · e düzenle · dd sil · p
 - **Komut satırı:** `todo add`, `todo list`, `todo done`, `todo rm`…
 - **Öncelikler:** yok → `↓` düşük → `*` orta → `!` yüksek
 - **Filtreler:** Tümü / Aktif / Bitti
-- **Hafif:** Bağımlılık yok, tek dosya. Veriler JSON olarak yerel dosyada saklanır.
+- **Tek binary:** Python, Node vb. çalıştığı ortamda gerekmez. Veriler JSON olarak yerel dosyada saklanır.
 
 ## Gereksinimler
 
 - **Linux veya macOS terminali**
-- **Python 3.10 veya üzeri** (sadece çalışması için; sen `python` yazmıyorsun)
+- **Go — sadece derlemek için.** Programı yazıp binary hâline getirmek için gerekir;
+  kurulumdan sonra `todo`'yu çalıştırmak için Go'ya (ve başka hiçbir şeye) gerek yoktur.
 
-Kontrol etmek için:
+Go kurulu mu kontrolü:
 
 ```sh
-python3 --version    # 3.10 veya üstü olmalı
+go version    # örn. go version go1.26.11 linux/amd64
 ```
 
-> Python yoksa dağıtımının paket yöneticisiyle kur:
-> Fedora/RHEL: `sudo dnf install python3` · Debian/Ubuntu: `sudo apt install python3` · macOS: `brew install python3`
-> Arayüz için gereken `curses` modülü genelde hazır gelir; yoksa kurulum betiği sana söyler
-> (örn. Fedora: `sudo dnf install python3-curses`, Debian/Ubuntu: `sudo apt install python3-curses`).
+Go yoksa dağıtımının paket yöneticisiyle kur:
+
+```sh
+# Fedora/RHEL
+sudo dnf install golang
+# Debian/Ubuntu
+sudo apt install golang-go
+# macOS (Homebrew)
+brew install go
+```
+
+veya <https://go.dev/dl> adresinden indirebilirsin.
 
 ## Kurulum
 
@@ -61,14 +69,18 @@ cd todo
 
 Bu betik şunu yapar:
 
-- Python 3.10+ ve `curses` kontrolü yapar (eksikse ne yapacağını söyler),
-- `todo` başlatıcısını `~/.local/bin/todo` yoluna **sembolik bağ (symlink)** ile kurar,
+- Go'nun kurulu olduğunu kontrol eder (yoksa ne yapacağını söyler),
+- Projeyi derler (`go build`, ~3MB'lık tek binary),
+- Binary'yi `~/.local/bin/todo` yoluna kurar,
 - `~/.local/bin` klasörünün `PATH`'inde olup olmadığını kontrol eder.
 
 Beklenen çıktı:
 
 ```text
-Kuruldu: ~/.local/bin/todo -> /home/kullanici/.../todo/todo
+Go: go version go1.26.11 linux/amd64
+Derleniyor...
+Binary: ./todo (3.3M)
+Kuruldu: ~/.local/bin/todo
 
 Hazır. Artık her yerden çalıştırabilirsin:
   todo            (arayüz)
@@ -96,22 +108,24 @@ todo                  # arayüzü aç
 
 Bitti. Bundan sonra hangi klasörde olursan ol, `todo` yazman yeterli.
 
-### Kurulum yapmadan denemek istersen
-
-İndirdiğin klasörün içindeyken doğrudan başlatıcıyı çalıştırabilirsin:
+### Elle derleyip kurulum (install.sh kullanmak istemezsen)
 
 ```sh
+go build -o todo .                    # ./todo binary'sini derle
+mkdir -p ~/.local/bin
+cp ./todo ~/.local/bin/todo           # PATH'e kur
+chmod +x ~/.local/bin/todo
+```
+
+### Kurulum yapmadan denemek istersen
+
+İndirdiğin klasörün içindeyken derlenmiş binary'yi doğrudan çalıştırabilirsin:
+
+```sh
+go build -o todo .
 ./todo                # arayüz
 ./todo list           # liste
 ./todo add "Süt al"
-```
-
-### Elle kurulum (install.sh kullanmak istemezsen)
-
-```sh
-chmod +x todo todo.py
-mkdir -p ~/.local/bin
-ln -s "$PWD/todo" ~/.local/bin/todo
 ```
 
 ## Komutlar
@@ -181,13 +195,15 @@ TODO_FILE=/tmp/görevlerim.json todo     # tek çalıştırmalık
 todo --file /tmp/görevlerim.json list
 ```
 
-## Güncelleme
+> Not: Veri formatı JSON'dur; önceki Python sürümünden kalan `todos.json` dosyan
+> aynen kullanılır, taşıma gerekmez.
 
-Kurulum bir **symlink** olduğu için güncelleme basittir; yeniden kurmana gerek yok:
+## Güncelleme
 
 ```sh
 cd todo          # repoyu indirdiğin klasör
 git pull
+./install.sh     # yeniden derle ve kur
 ```
 
 ## Kaldırma
@@ -211,15 +227,9 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc    # zsh
 
 Sonra terminali kapatıp aç (ya da `source ~/.bashrc`).
 
-**`Permission denied`**
-→ Çalıştırma izni kaybolmuştur:
-
-```sh
-chmod +x todo todo.py install.sh
-```
-
-**`Python 3.10+ gerekli`**
-→ `python3 --version` ile kontrol et, gerekirse yukarıdaki "Gereksinimler" bölümünden yükselt.
+**`go: command not found` (kurulum sırasında)**
+→ Yukarıdaki "Gereksinimler" bölümünden Go'yu kur. Go sadece derlemek için gerekir;
+binary bir kez kurulduktan sonra Go'yu kaldırsan bile `todo` çalışmaya devam eder.
 
 **Arayüz açılmıyor / garip görünüyor**
 → `todo` komutu bir terminal içinde çalıştırılmalı. Ucuz veya çok küçük pencerelerde
@@ -227,13 +237,30 @@ kutu düzgün çizilemeyebilir; terminali büyütmeyi dene.
 
 ## Geliştirme
 
-Tek dosyalık uygulama (`todo.py`):
-`todo` başlatıcısı ve `install.sh` sadece bu dosyayı `PATH`'e bağlar; uygulama mantığı tamamen `todo.py` içindedir.
+Kaynak dosyalar:
 
-Testler:
+| Dosya | İş |
+|---|---|
+| `main.go` | Komut satırı (`add/list/done/rm…`), argüman çözümleme |
+| `store.go` | Görev modeli, JSON kayıt/okuma, veri yolu |
+| `app.go` | Arayüz durumu ve tuş işleme (kısayollar, filtre, undo…) |
+| `tui.go` | Terminal raw modu, tuş okuma, ekrana ANSI çizim |
+| `todo_test.go` | Birim testleri |
+
+Dış bağımlılık yoktur; her şey Go standart kütüphanesindedir (`go.mod` sadece modül adı bildirir).
+
+Testler ve kontroller:
 
 ```sh
-python3 -m unittest -v
+go test ./...     # birim testleri
+go vet ./...      # statik analiz
+gofmt -w .        # biçimlendirme
+```
+
+Derleyip yerinde denemek:
+
+```sh
+go build -o todo . && ./todo list
 ```
 
 ## Lisans

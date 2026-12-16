@@ -1,3 +1,4 @@
-__pycache__/
-*.pyc
+# Derlenen binary (go build -o todo ile oluşur, depoya girmez)
+/todo
 todos.json
+*.tmp

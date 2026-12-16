@@ -1,0 +1,159 @@
+package main
+
+import (
+	"bytes"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func tempStore(t *testing.T) *Store {
+	t.Helper()
+	s := NewStore(filepath.Join(t.TempDir(), "t.json"))
+	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s.Save()
+	return s
+}
+
+func keyR(r rune) Key    { return Key{Type: KeyRune, Rune: r} }
+func keyEnter(k Key) Key { return Key{Type: KeyEnter} }
+
+func typeText(a *App, s string) {
+	for _, r := range s {
+		a.HandleKey(keyR(r))
+	}
+}
+
+func TestStoreRoundtrip(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "süt al", Done: true, Priority: 3}, {Text: "koş"}}
+	s.Save()
+	s2 := NewStore(p)
+	if len(s2.Tasks) != 2 || s2.Tasks[0].Text != "süt al" || !s2.Tasks[0].Done || s2.Tasks[0].Priority != 3 {
+		t.Fatalf("roundtrip bozuk: %+v", s2.Tasks)
+	}
+}
+
+func TestFilter(t *testing.T) {
+	tasks := []Task{{Text: "a"}, {Text: "b", Done: true}, {Text: "abc"}}
+	if len(visOf(tasks, 0, "")) != 3 || len(visOf(tasks, 1, "")) != 2 || len(visOf(tasks, 2, "")) != 1 {
+		t.Fatal("filtre hatalı")
+	}
+	if len(visOf(tasks, 0, "ab")) != 1 {
+		t.Fatal("arama hatalı")
+	}
+}
+
+func TestAppKeys(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+
+	a.HandleKey(keyR('j'))
+	if a.Cursor != 1 {
+		t.Fatalf("j: %d", a.Cursor)
+	}
+	a.HandleKey(keyR('k'))
+	a.HandleKey(keyR('2'))
+	a.HandleKey(keyR('j'))
+	if a.Cursor != 2 {
+		t.Fatalf("2j: %d", a.Cursor)
+	}
+	a.HandleKey(keyR('G'))
+	if a.Cursor != 2 {
+		t.Fatalf("G: %d", a.Cursor)
+	}
+	a.HandleKey(keyR('g'))
+	a.HandleKey(keyR('g'))
+	if a.Cursor != 0 {
+		t.Fatalf("gg: %d", a.Cursor)
+	}
+	a.HandleKey(keyR(' '))
+	if !s.Tasks[0].Done {
+		t.Fatal("space toggle")
+	}
+	a.HandleKey(keyR('x'))
+	if s.Tasks[0].Done {
+		t.Fatal("x toggle")
+	}
+	// dd + undo
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('d'))
+	if len(s.Tasks) != 2 {
+		t.Fatal("dd")
+	}
+	a.HandleKey(keyR('u'))
+	if len(s.Tasks) != 3 {
+		t.Fatal("undo")
+	}
+	// o ile altına ekle
+	a.HandleKey(keyR('o'))
+	typeText(a, "yeni")
+	a.HandleKey(keyEnter(Key{}))
+	want := []string{"bir", "yeni", "iki", "üç"}
+	for i, w := range want {
+		if s.Tasks[i].Text != w {
+			t.Fatalf("add below %d: %q != %q", i, s.Tasks[i].Text, w)
+		}
+	}
+	// öncelik döngüsü (imleç "yeni"de)
+	a.HandleKey(keyR('p'))
+	if s.Tasks[1].Priority != 1 {
+		t.Fatal("priority")
+	}
+	// K ile yukarı taşı
+	a.HandleKey(keyR('j')) // iki'ye in
+	a.HandleKey(keyR('K'))
+	if s.Tasks[1].Text != "iki" {
+		t.Fatalf("K move: %+v", s.Tasks)
+	}
+	// Esc eklemeyi iptal eder
+	a.HandleKey(keyR('i'))
+	typeText(a, "iptal")
+	a.HandleKey(Key{Type: KeyEsc})
+	if len(s.Tasks) != 4 {
+		t.Fatal("esc cancel")
+	}
+}
+
+func TestCLI(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}}
+	s.Save()
+
+	run := func(vars ...string) (int, string, string) {
+		var out, errb bytes.Buffer
+		code := runWithFile(p, vars, &out, &errb)
+		return code, out.String(), errb.String()
+	}
+
+	if code, out, _ := run("add", "süt", "al"); code != 0 || !strings.Contains(out, "Eklendi") {
+		t.Fatalf("add: %d %q", code, out)
+	}
+	if _, out, _ := run("list"); !strings.Contains(out, "1. [ ]  bir") {
+		t.Fatalf("list:\n%s", out)
+	}
+	if code, _, _ := run("done", "1"); code != 0 {
+		t.Fatal("done code")
+	}
+	if st := NewStore(p); !st.Tasks[0].Done {
+		t.Fatal("done uygulanmadı")
+	}
+	if code, _, err := run("done", "99"); code != 2 || !strings.Contains(err, "geçersiz") {
+		t.Fatalf("invalid: %d %q", code, err)
+	}
+	if code, _, _ := run("rm", "1"); code != 0 {
+		t.Fatal("rm code")
+	}
+	if st := NewStore(p); len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" {
+		t.Fatalf("rm: %+v", st.Tasks)
+	}
+}
+
+func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
+	argv := append([]string{"--file", path}, args...)
+	return run(argv, out, errb)
+}

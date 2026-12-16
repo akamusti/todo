@@ -1,6 +1,9 @@
 #!/bin/sh
-# `todo` komutunu ~/.local/bin altına kurar.
+# todo'yu derleyip ~/.local/bin/todo olarak kurar.
 # Kullanım: ./install.sh
+#
+# Go SADECE burada, derleme sırasında gerekir. Kurulumdan sonra
+# `todo` tek başına çalışan bir binary'dir; Go'ya da Python'a da gerek yoktur.
 set -e
 
 fail() {
@@ -8,21 +11,30 @@ fail() {
     exit 1
 }
 
-# 1) Python 3.10+ var mı?
-command -v python3 >/dev/null 2>&1 || fail "python3 bulunamadı. Önce Python 3.10+ kurmalısın."
-python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
-    || fail "Python 3.10+ gerekli (sende: $(python3 --version 2>&1))."
-
-# 2) curses modülü var mı? (Linux'ta genelde hazırdır; yoksa ncurses gerekir)
-python3 -c 'import curses' 2>/dev/null \
-    || fail "curses modülü yok. Fedora/RHEL: sudo dnf install python3-curses · Debian/Ubuntu: sudo apt install python3-curses"
-
-# 3) Symlink'i kur
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$dir"
+
+# 1) Go var mı? (derlemek için şart)
+if ! command -v go >/dev/null 2>&1; then
+    fail "go bulunamadı. Derlemek için Go gerekli (çalıştırmak için değil):
+  Fedora/RHEL:    sudo dnf install golang
+  Debian/Ubuntu:  sudo apt install golang-go
+  macOS:          brew install go
+  veya:           https://go.dev/dl"
+fi
+echo "Go: $(go version)"
+
+# 2) Derle
+echo "Derleniyor..."
+CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o todo .
+echo "Binary: ./todo ($(du -h ./todo | cut -f1))"
+
+# 3) ~/.local/bin altına kur (varsa eski symlink'in üstüne yazma, önce kaldır)
 mkdir -p "$HOME/.local/bin"
-chmod +x "$dir/todo" "$dir/todo.py"
-ln -sf "$dir/todo" "$HOME/.local/bin/todo"
-echo "Kuruldu: ~/.local/bin/todo -> $dir/todo"
+rm -f "$HOME/.local/bin/todo"
+cp ./todo "$HOME/.local/bin/todo"
+chmod +x "$HOME/.local/bin/todo"
+echo "Kuruldu: ~/.local/bin/todo"
 
 # 4) ~/.local/bin PATH'te değilse uyar (komut bulunamazsa sebebi budur)
 case ":$PATH:" in
