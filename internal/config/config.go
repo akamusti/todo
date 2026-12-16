@@ -35,15 +35,15 @@ func Load() Config {
 	if data, err := os.ReadFile(ConfigPath()); err == nil {
 		var raw Config
 		if json.Unmarshal(data, &raw) == nil {
-			if raw.Lang == "en" || raw.Lang == "tr" {
-				c.Lang = raw.Lang
+			if v := strings.ToLower(raw.Lang); v == "en" || v == "tr" {
+				c.Lang = v
 			}
-			if raw.Theme == "day" || raw.Theme == "night" {
-				c.Theme = raw.Theme
+			if v := strings.ToLower(raw.Theme); v == "day" || v == "night" {
+				c.Theme = v
 			}
 		}
 	}
-	if v := os.Getenv("TODO_LANG"); v == "en" || v == "tr" {
+	if v := strings.ToLower(os.Getenv("TODO_LANG")); v == "en" || v == "tr" {
 		c.Lang = v
 	}
 	return c
