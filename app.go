@@ -349,6 +349,9 @@ func (a *App) SubmitInput() {
 		if a.FilterMode == 2 {
 			a.FilterMode = 0
 		}
+		if a.Query != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(a.Query)) {
+			a.Query = "" // yeni görev aramayla eşleşmiyor; görünür kalsın
+		}
 		for pos, it := range a.Visible() {
 			if it.Index == idx {
 				a.Cursor = pos

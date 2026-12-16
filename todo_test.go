@@ -419,6 +419,22 @@ func TestMoveTaskClamps(t *testing.T) {
 	}
 }
 
+func TestAddUnderSearchClearsQuery(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.Query = "bir"
+	a.HandleKey(keyR('i'))
+	typeText(a, "xyz")
+	a.HandleKey(Key{Type: KeyEnter})
+	if a.Query != "" {
+		t.Fatalf("eşleşmeyen görevde query temizlenmeliydi, query=%q", a.Query)
+	}
+	if cur, ok := a.Current(); !ok || cur.Task.Text != "xyz" {
+		t.Fatalf("imleç yeni görevde olmalıydı: %+v", cur)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
