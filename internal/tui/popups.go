@@ -74,6 +74,7 @@ func floatBox(c *canvas, w, h, fw, fh int, borderColor, title string) (ix, iy, i
 	for yy := y; yy < y+fh && yy < h; yy++ {
 		c.put(yy, x+1, theme.TH.BgDarkBg+repeat(" ", fw)+theme.Reset)
 	}
+	prevBg := c.pushBg(theme.TH.FloatBg)
 	// Zemin
 	for yy := y; yy < y+fh && yy < h; yy++ {
 		c.put(yy, x, theme.TH.FloatBg+repeat(" ", fw)+theme.Reset)
@@ -88,10 +89,13 @@ func floatBox(c *canvas, w, h, fw, fh int, borderColor, title string) (ix, iy, i
 	if title != "" {
 		c.put(y, x+2, bc+theme.Bold+" "+title+" "+theme.Reset)
 	}
+	c.popBg(prevBg)
 	return x + 1, y + 1, fw - 2, fh - 2
 }
 
 func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	title := i18n.S.InputEditTitle
 	if app.InputMode == "add" {
 		title = i18n.S.InputNewTitle
@@ -110,6 +114,8 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 }
 
 func drawSearchFloat(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 54
 	if w-8 < fw {
 		fw = w - 8
@@ -123,6 +129,8 @@ func drawSearchFloat(c *canvas, app *todoapp.App, w, h int) {
 }
 
 func drawConfirmFloat(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 46
 	if w-8 < fw {
 		fw = w - 8
@@ -137,6 +145,8 @@ func drawConfirmFloat(c *canvas, app *todoapp.App, w, h int) {
 }
 
 func drawWhichKey(c *canvas, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 68
 	if w-8 < fw {
 		fw = w - 8
@@ -159,6 +169,8 @@ func drawWhichKey(c *canvas, w, h int) {
 }
 
 func drawPalette(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 58
 	if w-8 < fw {
 		fw = w - 8
@@ -205,6 +217,8 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 }
 
 func drawHelpFloat(c *canvas, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 62
 	if w-8 < fw {
 		fw = w - 8
@@ -250,6 +264,8 @@ func drawToast(c *canvas, app *todoapp.App, w, h int) {
 func joinLines(lines []string) string { return strings.Join(lines, "\n") }
 
 func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
 	fw := 52
 	if w-8 < fw {
 		fw = w - 8

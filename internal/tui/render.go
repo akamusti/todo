@@ -90,9 +90,10 @@ func padRight(s string, width int) string {
 }
 
 type canvas struct {
-	b strings.Builder
-	w int
-	h int
+	b  strings.Builder
+	w  int
+	h  int
+	bg string // sıradaki fg-only segmentlerin üstüne basılacak zemin (yoksa "")
 }
 
 func (c *canvas) put(y, x int, s string) {
@@ -101,10 +102,31 @@ func (c *canvas) put(y, x int, s string) {
 	if y < 0 || x < 0 || (c.w > 0 && x >= c.w) || (c.h > 0 && y >= c.h) {
 		return
 	}
+	// Yalnızca foreground taşıyan segment, zemin rengini de taşımalı;
+	// yoksa Reset sonrası terminal varsayılan zemini yamuk bloklar yapar.
+	if c.bg != "" {
+		if !strings.Contains(s, "[48") {
+			s = c.bg + s
+		}
+		// Segment ortasındaki Reset zemini sıfırlar; hemen geri bas
+		// (örn. " ! " + Reset + "yüksek" — ikincisi yamuk blok yapıyordu).
+		s = strings.ReplaceAll(s, theme.Reset, theme.Reset+c.bg)
+	}
 	fmt.Fprintf(&c.b, "\033[%d;%dH", y+1, x+1)
 	c.b.WriteString(s)
 }
+
+// pushBg geçerli zemini değiştirip eskisini döndürür (popBg ile geri yükle).
+func (c *canvas) pushBg(bg string) string {
+	prev := c.bg
+	c.bg = bg
+	return prev
+}
+
+func (c *canvas) popBg(prev string) { c.bg = prev }
+
 func (c *canvas) fillRow(y int) {
+	c.bg = theme.TH.BgDarkBg
 	c.put(y, 0, theme.TH.BgDarkBg+repeat(" ", c.w)+theme.Reset)
 }
 

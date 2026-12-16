@@ -4,6 +4,7 @@ import (
 	"bufio"
 	todoapp "github.com/akamusti/todo/internal/app"
 	"github.com/akamusti/todo/internal/store"
+	"github.com/akamusti/todo/internal/theme"
 	"os"
 	"path/filepath"
 	"strings"
@@ -182,5 +183,45 @@ func TestSmallTerminalPopupsVisible(t *testing.T) {
 	a.StartInput("add", "kısa")
 	if out := render(a, 30, 10); !strings.Contains(out, "kısa") {
 		t.Fatal("küçük terminalde input popup'ı görünmeliydi")
+	}
+}
+
+func TestCanvasBackgroundPrefix(t *testing.T) {
+	if theme.TH.BgDarkBg == "" {
+		t.Skip("NO_COLOR ortamında arka plan yok")
+	}
+	c := &canvas{w: 20, h: 3}
+	c.fillRow(0)
+	c.put(0, 0, theme.TH.Fg+"X")
+	if !strings.Contains(c.b.String(), theme.TH.BgDarkBg+theme.TH.Fg+"X") {
+		t.Fatal("foreground-only segment, zemin rengiyle başlamalıydı (yama bug'ı)")
+	}
+	// Float sonrası zemin editör rengine geri dönmeli
+	// Segment İÇİNDEKİ Reset de zemini geri getirmeli ("! yüksek" bug'ı buydu)
+	c.put(1, 0, theme.TH.Fg+"a"+theme.Reset+theme.TH.Fg+"b"+theme.Reset)
+	if !strings.Contains(c.b.String(), theme.Reset+theme.TH.BgDarkBg+theme.TH.Fg+"b") {
+		t.Fatal("iç Reset sonrası zemin geri basılmalıydı")
+	}
+	c2 := &canvas{w: 30, h: 10}
+	c2.fillRow(0)
+	floatBox(c2, 30, 10, 12, 5, theme.TH.Blue, "t")
+	c2.put(0, 0, theme.TH.Fg+"Y")
+	if !strings.Contains(c2.b.String(), theme.TH.BgDarkBg+theme.TH.Fg+"Y") {
+		t.Fatal("float sonrası zemin BgDarkBg olmalıydı")
+	}
+}
+
+func TestPopupContentUsesFloatBg(t *testing.T) {
+	if theme.TH.FloatBg == "" {
+		t.Skip("NO_COLOR ortamında arka plan yok")
+	}
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.StartInput("add", "deneme")
+	out := render(a, 110, 28)
+	want := theme.TH.FloatBg + theme.TH.Blue + theme.Bold + "›"
+	if !strings.Contains(out, want) {
+		t.Fatal("popup içeriği FloatBg zeminini taşımalıydı (yama bug'ı)")
 	}
 }
