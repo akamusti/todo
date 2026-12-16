@@ -16,8 +16,11 @@ func TestLoadNormalizesCase(t *testing.T) {
 	if c.Lang != "en" || c.Theme != "day" {
 		t.Fatalf("büyük harf normalize edilmeliydi: %+v", c)
 	}
-	t.Setenv("TODO_LANG", "Tr")
-	if c := Load(); c.Lang != "tr" {
-		t.Fatalf("TODO_LANG=Tr -> tr olmalıydı: %+v", c)
+	// TODO_LANG, Load() sonucunu DEĞİŞTİRMEMELİ: kayıtlı tercih dosyada kalır,
+	// env yalnızca cli.Run'da görüntüleme dilini geçici ezer. Aksi hâlde tema
+	// değiştirmek bile env dilini config'e kalıcı yazardı.
+	t.Setenv("TODO_LANG", "tr")
+	if c := Load(); c.Lang != "en" {
+		t.Fatalf("Load kayıtlı tercihi (en) dönmeliydi, env ile ezilmemeli: %+v", c)
 	}
 }

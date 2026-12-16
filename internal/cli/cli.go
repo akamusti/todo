@@ -16,7 +16,11 @@ import (
 // todo add "..." · todo list · todo done 2 · todo rm 1 · todo (TUI)
 func Run(argv []string, stdout, stderr io.Writer) int {
 	config.Current = config.Load()
-	i18n.SetLang(config.Current.Lang)
+	lang := config.Current.Lang
+	if v := strings.ToLower(os.Getenv("TODO_LANG")); v == "en" || v == "tr" {
+		lang = v // env görüntüyü ezer ama kayıtlı tercihi değiştirmez
+	}
+	i18n.SetLang(lang)
 	theme.SetTheme(config.Current.Theme)
 
 	// --file yalnızca komut öncesi veya komuttan hemen sonra bayrak sayılır;

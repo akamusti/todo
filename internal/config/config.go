@@ -43,14 +43,16 @@ func Load() Config {
 			}
 		}
 	}
-	if v := strings.ToLower(os.Getenv("TODO_LANG")); v == "en" || v == "tr" {
-		c.Lang = v
-	}
+	// Not: TODO_LANG buraya bilerek uygulanmıyor; kayıtlı tercih korunur.
+	// Env önceliği yalnızca görüntülemede (internal/cli) uygulanır.
 	return c
 }
 
 func Save() error {
-	c := Config{Lang: i18n.LangCode(), Theme: Current.Theme}
+	c := Config{Lang: Current.Lang, Theme: Current.Theme}
+	if c.Lang != "en" && c.Lang != "tr" {
+		c.Lang = i18n.LangCode() // henüz tercih yoksa görünen dili yaz
+	}
 	if c.Theme != "day" && c.Theme != "night" {
 		c.Theme = "night"
 	}
