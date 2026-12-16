@@ -361,6 +361,24 @@ func (a *App) HandleInputKey(k Key) {
 		if a.InputPos < len(a.InputText) {
 			a.InputText = append(a.InputText[:a.InputPos], a.InputText[a.InputPos+1:]...)
 		}
+	case KeyPgUp:
+		if a.InputMode == "search" {
+			page := a.TermHeight - 8
+			if page < 1 {
+				page = 1
+			}
+			a.MoveCursor(-page)
+			return
+		}
+	case KeyPgDn:
+		if a.InputMode == "search" {
+			page := a.TermHeight - 8
+			if page < 1 {
+				page = 1
+			}
+			a.MoveCursor(page)
+			return
+		}
 	case KeyUp:
 		if a.InputMode == "search" {
 			a.MoveCursor(-1)

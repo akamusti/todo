@@ -462,3 +462,18 @@ func TestMoveTaskInFilteredView(t *testing.T) {
 		t.Fatalf("görünür sıra C,A olmalıydı, ham liste: %+v", s.Tasks)
 	}
 }
+
+func TestSearchPageKeysNavigate(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('/'))
+	a.HandleKey(Key{Type: KeyPgDn})
+	if a.Cursor != 2 {
+		t.Fatalf("PgDn sonuca taşımalıydı, cursor=%d", a.Cursor)
+	}
+	a.HandleKey(Key{Type: KeyPgUp})
+	if a.Cursor != 0 {
+		t.Fatalf("PgUp başa taşımalıydı, cursor=%d", a.Cursor)
+	}
+}
