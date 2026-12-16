@@ -728,40 +728,151 @@ def run_tui(stdscr, store: Store):
 
 
 # --------------------------------------------------------------------------
-# CLI (--list / --add, betik kullanımı için)
+# CLI:  todo add / list / done / rm ...   (argümansız: TUI)
+# Numaralar `todo list` çıktısındaki 1-tabanlı sıradır.
 # --------------------------------------------------------------------------
-def cli_list(store: Store):
-    mode, query = 0, ""
-    for t in store.tasks:
+def cli_list(store: Store, mode: int = 0):
+    if not store.tasks:
+        print("Görev yok. Eklemek için:  todo add \"ilk görev\"")
+        return
+    width = len(str(len(store.tasks)))
+    shown = 0
+    for i, t in enumerate(store.tasks, start=1):
+        if mode == 1 and t.done:
+            continue
+        if mode == 2 and not t.done:
+            continue
+        shown += 1
         mark = "✓" if t.done else " "
         prio = PRIORITIES[t.priority]
-        print(f"[{mark}] {prio} {t.text}".rstrip())
+        print(f"{i:>{width}}. [{mark}] {prio} {t.text}".rstrip())
+    if shown == 0:
+        print("Bu filtrede görev yok.")
 
 
-def cli_add(store: Store, text: str):
-    store.tasks.append(Task(text))
+def cli_add(store: Store, text: str, priority: int = 0):
+    store.tasks.append(Task(text, priority=max(0, min(3, priority))))
     store.save()
-    print(f"Eklendi: {text}")
+    print(f"Eklendi [{len(store.tasks)}]: {text}")
+
+
+def _check_numbers(store: Store, numbers: list[int]) -> bool:
+    bad = [n for n in numbers if n < 1 or n > len(store.tasks)]
+    if bad:
+        print(f"Hata: geçersiz numara: {', '.join(map(str, bad))} "
+              f"(1-{len(store.tasks)} arası olmalı, bkz. `todo list`)", file=sys.stderr)
+        return False
+    return True
+
+
+def cli_set_done(store: Store, numbers: list[int], done: bool):
+    if not _check_numbers(store, numbers):
+        return 2
+    for n in numbers:
+        t = store.tasks[n - 1]
+        t.done = done
+        verb = "Bitti" if done else "Geri alındı"
+        print(f"{verb} [{n}]: {t.text}")
+    store.save()
+    return 0
+
+
+def cli_remove(store: Store, numbers: list[int]):
+    if not _check_numbers(store, numbers):
+        return 2
+    for n in sorted(numbers, reverse=True):
+        t = store.tasks.pop(n - 1)
+        print(f"Silindi [{n}]: {t.text}")
+    store.save()
+    return 0
+
+
+def cli_edit(store: Store, number: int, text: str):
+    if not _check_numbers(store, [number]):
+        return 2
+    store.tasks[number - 1].text = text
+    store.save()
+    print(f"Güncellendi [{number}]: {text}")
+    return 0
+
+
+def cli_clear_done(store: Store):
+    n = sum(t.done for t in store.tasks)
+    store.tasks = [t for t in store.tasks if not t.done]
+    store.save()
+    print(f"{n} bitmiş görev temizlendi.")
+    return 0
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Neovim tarzı terminal todo listesi")
-    p.add_argument("--list", action="store_true", help="Görevleri düz metin listele")
-    p.add_argument("--add", metavar="METIN", help="Yeni görev ekle (TUI açmadan)")
-    p.add_argument("--file", help="Veri dosyası yolu (varsayılan: ~/.local/share/todo-terminal/todos.json)")
-    args = p.parse_args(argv)
+    parent = argparse.ArgumentParser(add_help=False)
+    parent.add_argument("--file", metavar="DOSYA", default=argparse.SUPPRESS,
+                        help="veri dosyası (varsayılan: ~/.local/share/todo-terminal/todos.json)")
 
+    p = argparse.ArgumentParser(prog="todo",
+                                description="Neovim tarzı terminal todo listesi")
+    p.add_argument("--file", metavar="DOSYA", help=argparse.SUPPRESS)
+    p.add_argument("--list", action="store_true", help="eski kullanım: todo --list")
+    p.add_argument("--add", metavar="METIN", help="eski kullanım: todo --add \"metin\"")
+    sub = p.add_subparsers(dest="command")
+
+    sp = sub.add_parser("add", parents=[parent], help="yeni görev ekle")
+    sp.add_argument("text", nargs="+", help="görev metni (tırnaksız da yazılabilir)")
+    sp.add_argument("-p", "--priority", type=int, choices=[0, 1, 2, 3], default=0,
+                    help="öncelik: 1 düşük, 2 orta, 3 yüksek")
+
+    sp = sub.add_parser("list", parents=[parent], aliases=["ls"], help="görevleri listele")
+    sp.add_argument("filter", nargs="?", choices=["all", "active", "done"], default="all",
+                    help="filtre: all (tümü), active (aktif), done (biten)")
+
+    for name, help_text in [("done", "görevi/leri bitir (numara: todo list)"),
+                            ("undone", "bitmiş görevi/leri geri al")]:
+        sp = sub.add_parser(name, parents=[parent], help=help_text)
+        sp.add_argument("numbers", nargs="+", type=int, metavar="NO")
+
+    sp = sub.add_parser("rm", parents=[parent], aliases=["del", "delete", "remove"],
+                        help="görevi/leri sil")
+    sp.add_argument("numbers", nargs="+", type=int, metavar="NO")
+
+    sp = sub.add_parser("edit", parents=[parent], help="görevi düzenle")
+    sp.add_argument("number", type=int, metavar="NO")
+    sp.add_argument("text", nargs="+")
+
+    sub.add_parser("clear-done", parents=[parent], help="bitmiş tüm görevleri temizle")
+
+    args = p.parse_args(argv)
     store = Store(Path(args.file).expanduser() if args.file else None)
+
+    # Eski bayraklar (geriye dönük uyumluluk)
     if args.list:
         cli_list(store)
         return 0
     if args.add:
         cli_add(store, args.add)
         return 0
-    if not sys.stdout.isatty():
-        cli_list(store)
+
+    if args.command is None:
+        if not sys.stdout.isatty():
+            cli_list(store)
+            return 0
+        curses.wrapper(run_tui, store)
         return 0
-    curses.wrapper(run_tui, store)
+    if args.command == "add":
+        cli_add(store, " ".join(args.text), args.priority)
+        return 0
+    if args.command in ("list", "ls"):
+        cli_list(store, {"all": 0, "active": 1, "done": 2}[args.filter])
+        return 0
+    if args.command == "done":
+        return cli_set_done(store, args.numbers, True)
+    if args.command == "undone":
+        return cli_set_done(store, args.numbers, False)
+    if args.command in ("rm", "del", "delete", "remove"):
+        return cli_remove(store, args.numbers)
+    if args.command == "edit":
+        return cli_edit(store, args.number, " ".join(args.text))
+    if args.command == "clear-done":
+        return cli_clear_done(store)
     return 0
 
 

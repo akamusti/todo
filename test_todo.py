@@ -1,8 +1,10 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
-from todo import App, Store, Task, visible_tasks
+from todo import App, Store, Task, main, visible_tasks
 
 
 class StoreTest(unittest.TestCase):
@@ -97,6 +99,52 @@ class AppTest(unittest.TestCase):
         self.type_text("iptal")
         self.key(chr(27))
         self.assertEqual(len(self.store.tasks), 3)
+
+
+class CliTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.file = str(Path(self.tmp.name) / "t.json")
+        store = Store(Path(self.file))
+        store.tasks = [Task("bir"), Task("iki")]
+        store.save()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(["--file", self.file, *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def texts(self):
+        return [(t.text, t.done) for t in Store(Path(self.file)).tasks]
+
+    def test_add(self):
+        code, out, _ = self.run_main("add", "süt", "al")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.texts()[-1], ("süt al", False))
+
+    def test_done_undone_rm_edit(self):
+        self.run_main("done", "1")
+        self.assertEqual(self.texts()[0], ("bir", True))
+        self.run_main("undone", "1")
+        self.assertFalse(self.texts()[0][1])
+        self.run_main("edit", "2", "değişti")
+        self.assertEqual(self.texts()[1][0], "değişti")
+        self.run_main("rm", "1")
+        self.assertEqual([t for t, _ in self.texts()], ["değişti"])
+
+    def test_invalid_number(self):
+        code, _, err = self.run_main("done", "99")
+        self.assertEqual(code, 2)
+        self.assertIn("geçersiz", err)
+
+    def test_list_numbered(self):
+        _, out, _ = self.run_main("list")
+        self.assertIn("1. [ ]  bir", out)
+        self.assertIn("2. [ ]  iki", out)
 
 
 if __name__ == "__main__":
