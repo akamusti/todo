@@ -8,7 +8,7 @@ import (
 	"github.com/akamusti/todo/internal/theme"
 	"strings"
 	"time"
-	"unicode/utf8"
+	"unicode"
 )
 
 // --- Çizim yardımcıları ---
@@ -19,16 +19,67 @@ func repeat(s string, n int) string {
 	}
 	return strings.Repeat(s, n)
 }
-func dispLen(s string) int { return utf8.RuneCountInString(s) }
+
+// runeWidth: terminal hücresi genişliği (CJK/emoji 2, birleşik işaretler 0, diğerleri 1).
+func runeWidth(r rune) int {
+	if r == 0 || r < 0x20 || (r >= 0x7f && r < 0xa0) {
+		return 0
+	}
+	if unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) {
+		return 0
+	}
+	if isWideRune(r) {
+		return 2
+	}
+	return 1
+}
+
+func isWideRune(r rune) bool {
+	switch {
+	case r >= 0x1100 && r <= 0x115F, // Hangul Jamo
+		r >= 0x2E80 && r <= 0x303E,   // CJK Radicals, Kangxi
+		r >= 0x3041 && r <= 0x33FF,   // Hiragana..CJK uyumluluk
+		r >= 0x3400 && r <= 0x4DBF,   // Ext A
+		r >= 0x4E00 && r <= 0x9FFF,   // Unified
+		r >= 0xA000 && r <= 0xA4CF,   // Yi
+		r >= 0xAC00 && r <= 0xD7A3,   // Hangul heceler
+		r >= 0xF900 && r <= 0xFAFF,   // Uyumluluk ideografları
+		r >= 0xFE30 && r <= 0xFE6F,   // CJK uyumluluk formları
+		r >= 0xFF00 && r <= 0xFF60,   // Fullwidth
+		r >= 0xFFE0 && r <= 0xFFE6,   // Fullwidth işaretler
+		r >= 0x1F300 && r <= 0x1F64F, // Emoji: pictographs, emoticons
+		r >= 0x1F900 && r <= 0x1F9FF, // Supplemental emoji
+		r >= 0x1FA70 && r <= 0x1FAFF, // Extended-A semboller
+		r >= 0x20000 && r <= 0x2FFFD, // Ext B+
+		r >= 0x30000 && r <= 0x3FFFD: // Ext G+
+		return true
+	}
+	return false
+}
+
+func dispLen(s string) int {
+	w := 0
+	for _, r := range s {
+		w += runeWidth(r)
+	}
+	return w
+}
+
 func disp(s string, maxLen int) string {
 	if maxLen <= 0 {
 		return ""
 	}
-	r := []rune(s)
-	if len(r) > maxLen {
-		r = r[:maxLen]
+	var b strings.Builder
+	w := 0
+	for _, r := range s {
+		rw := runeWidth(r)
+		if w+rw > maxLen {
+			break
+		}
+		b.WriteRune(r)
+		w += rw
 	}
-	return string(r)
+	return b.String()
 }
 func padRight(s string, width int) string {
 	n := width - dispLen(s)

@@ -91,3 +91,30 @@ func TestInputWindowScrolling(t *testing.T) {
 		}
 	}
 }
+
+func TestDisplayWidthWideChars(t *testing.T) {
+	if got := dispLen("hello"); got != 5 {
+		t.Errorf("ascii: %d", got)
+	}
+	if got := dispLen("你好世界"); got != 8 {
+		t.Errorf("CJK genişliği 8 olmalıydı, %d", got)
+	}
+	if got := dispLen("e\u0301"); got != 1 {
+		t.Errorf("birleşik aksan 1 olmalıydı, %d", got)
+	}
+	if got := dispLen("a😀b"); got != 4 {
+		t.Errorf("emoji 2 hücre: %d", got)
+	}
+	if got := disp("你好世界", 5); got != "你好" {
+		t.Errorf("genişliğe göre kırpma: %q", got)
+	}
+	if got := disp("a😀b", 3); got != "a😀" {
+		t.Errorf("emoji kırpma: %q", got)
+	}
+	if got := disp("abc", 0); got != "" {
+		t.Errorf("sıfır genişlik boş olmalı: %q", got)
+	}
+	if _, cur := windowText([]rune("你好"), 2, 10); cur != 4 {
+		t.Errorf("imleç genişliği 4 olmalıydı, %d", cur)
+	}
+}
