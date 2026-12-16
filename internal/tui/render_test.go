@@ -71,3 +71,23 @@ func TestRenderSizes(t *testing.T) {
 		t.Fatal("büyük boyutta editör düzeni bozuldu")
 	}
 }
+
+func TestInputWindowScrolling(t *testing.T) {
+	text := []rune("0123456789ABCDEFGHIJ") // 20 karakter
+	cases := []struct{ pos, avail, wantStart, wantEnd int }{
+		{0, 10, 0, 10},
+		{5, 10, 0, 10},
+		{10, 10, 1, 11},
+		{15, 10, 6, 16},
+		{20, 10, 10, 20}, // pos == len (imleç sonda)
+	}
+	for _, c := range cases {
+		start, end := inputWindow(text, c.pos, c.avail)
+		if start != c.wantStart || end != c.wantEnd {
+			t.Errorf("pos=%d avail=%d: got [%d,%d) want [%d,%d)", c.pos, c.avail, start, end, c.wantStart, c.wantEnd)
+		}
+		if c.pos < start || c.pos > end {
+			t.Errorf("imleç görünür pencerede değil: pos=%d [%d,%d)", c.pos, start, end)
+		}
+	}
+}

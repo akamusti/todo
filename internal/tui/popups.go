@@ -9,6 +9,44 @@ import (
 	"strings"
 )
 
+// inputWindow: imleç (pos) görünür kalacak şekilde metin penceresini kaydırır.
+func inputWindow(text []rune, pos, avail int) (int, int) {
+	if avail < 1 {
+		return 0, 0
+	}
+	if pos < 0 {
+		pos = 0
+	}
+	if pos > len(text) {
+		pos = len(text)
+	}
+	start := 0
+	if pos >= avail {
+		start = pos - avail + 1
+	}
+	end := start + avail
+	if end > len(text) {
+		end = len(text)
+	}
+	if end == len(text) && start > 0 {
+		start = end - avail
+		if start < 0 {
+			start = 0
+		}
+	}
+	return start, end
+}
+
+func windowText(text []rune, pos, avail int) (string, int) {
+	start, end := inputWindow(text, pos, avail)
+	seg := text[start:end]
+	cur := 0
+	if pos > start && pos <= end {
+		cur = dispLen(string(text[start:pos]))
+	}
+	return string(seg), cur
+}
+
 // --- Popup'lar (snacks tarzı yüzen pencereler) ---
 
 func floatBox(c *canvas, w, h, fw, fh int, borderColor, title string) (ix, iy, iw, ih int) {
@@ -62,11 +100,12 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 	if w-8 < fw {
 		fw = w - 8
 	}
-	ix, iy, _, _ := floatBox(c, w, h, fw, 7, theme.TH.Blue, title)
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 7, theme.TH.Blue, title)
 	c.put(iy+1, ix+1, theme.TH.Blue+theme.Bold+"› "+theme.Reset)
-	c.put(iy+1, ix+3, theme.TH.Fg+string(app.InputText)+theme.Reset)
+	seg, cur := windowText(app.InputText, app.InputPos, iw-4)
+	c.put(iy+1, ix+3, theme.TH.Fg+seg+theme.Reset)
 	c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.InputHint+theme.Reset)
-	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+app.InputPos))
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+cur))
 	c.b.WriteString("\033[?25h")
 }
 
@@ -75,10 +114,11 @@ func drawSearchFloat(c *canvas, app *todoapp.App, w, h int) {
 	if w-8 < fw {
 		fw = w - 8
 	}
-	ix, iy, _, _ := floatBox(c, w, h, fw, 5, theme.TH.Magenta, i18n.S.SearchTitle)
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 5, theme.TH.Magenta, i18n.S.SearchTitle)
 	c.put(iy+1, ix+1, theme.TH.Magenta+theme.Bold+"/ "+theme.Reset)
-	c.put(iy+1, ix+3, theme.TH.Fg+string(app.InputText)+theme.Reset)
-	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+app.InputPos))
+	seg, cur := windowText(app.InputText, app.InputPos, iw-4)
+	c.put(iy+1, ix+3, theme.TH.Fg+seg+theme.Reset)
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+cur))
 	c.b.WriteString("\033[?25h")
 }
 
@@ -134,7 +174,8 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 	fh := 4 + maxShow + 1
 	ix, iy, iw, _ := floatBox(c, w, h, fw, fh, theme.TH.Yellow, i18n.S.PaletteTitle)
 	c.put(iy, ix+1, theme.TH.Yellow+theme.Bold+"> "+theme.Reset)
-	c.put(iy, ix+3, theme.TH.Fg+string(app.PaletteQuery)+theme.Reset)
+	seg, cur := windowText(app.PaletteQuery, len(app.PaletteQuery), iw-4)
+	c.put(iy, ix+3, theme.TH.Fg+seg+theme.Reset)
 	c.put(iy+1, ix+1, theme.TH.Border+repeat("─", iw-2)+theme.Reset)
 	start := 0
 	if app.PaletteIndex >= maxShow {
@@ -159,7 +200,7 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 		c.put(iy+2, ix+1, theme.TH.Muted+i18n.S.PaletteNoRes+theme.Reset)
 	}
 	c.put(iy+2+maxShow, ix+1, theme.TH.Muted+i18n.S.PaletteFoot+theme.Reset)
-	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+1, ix+4+len(app.PaletteQuery)))
+	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+1, ix+4+cur))
 	c.b.WriteString("\033[?25h")
 }
 

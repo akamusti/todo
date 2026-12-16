@@ -526,8 +526,9 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	// Sığarsa popup'lar klasik görünümde de çizilir; çok küçükse input satır içi kalır.
 	floatsOK := w >= 46 && h >= 11
 	if app.InputMode != "" && !floatsOK {
-		put(statusY, boxX+2, theme.TH.Blue+theme.Bold+"> "+string(app.InputText)+theme.Reset)
-		b.WriteString(fmt.Sprintf("\033[%d;%dH", statusY+1, boxX+2+2+app.InputPos+1))
+		seg, cur := windowText(app.InputText, app.InputPos, innerW-6)
+		put(statusY, boxX+2, theme.TH.Blue+theme.Bold+"> "+seg+theme.Reset)
+		b.WriteString(fmt.Sprintf("\033[%d;%dH", statusY+1, boxX+4+cur+1))
 		b.WriteString("\033[?25h")
 	} else {
 		b.WriteString("\033[?25l")
