@@ -171,6 +171,21 @@ func TestAppKeys(t *testing.T) {
 	}
 }
 
+func TestCtrlCInInputCancels(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('i'))
+	typeText(a, "yarım")
+	a.HandleKey(Key{Type: KeyCtrlC})
+	if a.InputMode != "" {
+		t.Fatal("Ctrl-C input modundan çıkarmalı")
+	}
+	if len(s.Tasks) != 3 {
+		t.Fatalf("Ctrl-C ile ekleme yapılmamalı: %+v", s.Tasks)
+	}
+}
+
 func TestDashboard(t *testing.T) {
 	s := tempStore(t)
 	a := NewApp(s)

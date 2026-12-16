@@ -355,7 +355,7 @@ func (a *App) HandleInputKey(k Key) {
 	case KeyEnter:
 		a.SubmitInput()
 		return
-	case KeyEsc:
+	case KeyEsc, KeyCtrlC:
 		if a.InputMode == "search" {
 			a.Query = ""
 			a.Cursor = 0
