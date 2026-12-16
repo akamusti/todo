@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bufio"
+	"fmt"
 	todoapp "github.com/akamusti/todo/internal/app"
 	"github.com/akamusti/todo/internal/store"
 	"github.com/akamusti/todo/internal/theme"
@@ -235,5 +236,80 @@ func TestSettingsShowsNoColorSuffix(t *testing.T) {
 	out := render(a, 110, 28)
 	if !strings.Contains(out, "(NO_COLOR)") {
 		t.Fatal("NO_COLOR aktifken tema satırında (NO_COLOR) uyarısı olmalıydı")
+	}
+}
+
+// simulateScreen: ANSI çıkışını son ekran hâline çevirir (test yardımcısı).
+func simulateScreen(out string, w, h int) []string {
+	grid := make([][]rune, h)
+	for i := range grid {
+		grid[i] = make([]rune, w)
+		for j := range grid[i] {
+			grid[i][j] = ' '
+		}
+	}
+	x, y := 0, 0
+	rs := []rune(out)
+	for i := 0; i < len(rs); {
+		if rs[i] == 0x1b && i+1 < len(rs) && rs[i+1] == '[' {
+			j := i + 2
+			for j < len(rs) && !(rs[j] >= '@' && rs[j] <= '~') {
+				j++
+			}
+			if j >= len(rs) {
+				break
+			}
+			params := string(rs[i+2 : j])
+			switch rs[j] {
+			case 'H':
+				yy, xx := 1, 1
+				fmt.Sscanf(params, "%d;%d", &yy, &xx)
+				y, x = yy-1, xx-1
+			case 'J':
+				for a := range grid {
+					for b := range grid[a] {
+						grid[a][b] = ' '
+					}
+				}
+			}
+			i = j + 1
+			continue
+		}
+		if rs[i] == '\n' {
+			y++
+			x = 0
+			i++
+			continue
+		}
+		if rs[i] == '\r' {
+			x = 0
+			i++
+			continue
+		}
+		if y >= 0 && y < h && x >= 0 && x < w {
+			grid[y][x] = rs[i]
+		}
+		x++
+		i++
+	}
+	lines := make([]string, h)
+	for i := range grid {
+		lines[i] = string(grid[i])
+	}
+	return lines
+}
+
+func TestStatuslineLongQueryTruncated(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.Query = strings.Repeat("q", 60)
+	lines := simulateScreen(render(a, 72, 18), 72, 18)
+	last := lines[17]
+	if !strings.Contains(last, "UTF-8") {
+		t.Fatalf("sağ segment bozuldu: %q", last)
+	}
+	if n := strings.Count(last, "q"); n > 11 {
+		t.Fatalf("uzun sorgu statusline'ı ezmemeliydi (q sayısı=%d): %q", n, last)
 	}
 }

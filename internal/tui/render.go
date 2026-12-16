@@ -232,9 +232,11 @@ func drawTabline(c *canvas, app *todoapp.App, w int) {
 		}
 		x += dispLen(label) + 2
 	}
-	// Sağ taraf: yeni buffer ipucu
+	// Sağ taraf: yeni buffer ipucu (sekmelerle çakışırsa çizme)
 	hint := i18n.S.NewHint
-	c.put(0, w-dispLen(hint)-1, theme.TH.Muted+hint+theme.Reset)
+	if x <= w-dispLen(hint)-2 {
+		c.put(0, w-dispLen(hint)-1, theme.TH.Muted+hint+theme.Reset)
+	}
 }
 
 func drawWinbar(c *canvas, app *todoapp.App, w int) {
@@ -488,21 +490,28 @@ func drawStatusline(c *canvas, app *todoapp.App, y, w int, vis []store.VisibleIt
 	x := dispLen(" " + mode + " ")
 	c.put(y, x, theme.TH.BgDarkBg+theme.TH.Fg+left+theme.Reset)
 	x += dispLen(left)
-	fileInfo := "todos.json"
-	if app.Query != "" {
-		fileInfo += "  /" + app.Query
-	}
-	c.put(y, x, theme.TH.Muted+fileInfo+theme.Reset)
-	x += dispLen(fileInfo) + 2
-	if app.Pending != "" || app.Count != "" {
-		c.put(y, x, theme.TH.Magenta+app.Count+app.Pending+theme.Reset)
-	}
 	pct := 0
 	if len(vis) > 0 {
 		pct = 100 * (app.Cursor + 1) / len(vis)
 	}
 	right := fmt.Sprintf("%s  %d%%  Ln %d  %s  UTF-8 ", i18n.S.Modes[app.FilterMode], pct, app.Cursor+1, time.Now().Format("15:04"))
-	c.put(y, w-dispLen(right)-1, theme.TH.Muted+right+theme.Reset)
+	rightW := dispLen(right)
+	// Sol segmentler sağ segmente çarpmadan kırpılır.
+	fileInfo := "todos.json"
+	if app.Query != "" {
+		fileInfo += "  /" + app.Query
+	}
+	avail := w - x - rightW - 3
+	if avail < 0 {
+		avail = 0
+	}
+	fileInfo = disp(fileInfo, avail)
+	c.put(y, x, theme.TH.Muted+fileInfo+theme.Reset)
+	x += dispLen(fileInfo) + 2
+	if p := app.Count + app.Pending; p != "" && x+dispLen(p) < w-rightW-1 {
+		c.put(y, x, theme.TH.Magenta+p+theme.Reset)
+	}
+	c.put(y, w-rightW-1, theme.TH.Muted+right+theme.Reset)
 }
 
 // renderClassic: küçük terminaller (tema renkleriyle sade düzen)
