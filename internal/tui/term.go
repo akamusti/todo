@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -54,7 +55,22 @@ func restoreTerm(fd uintptr, old *syscall.Termios) {
 
 // --- Tuş okuma ---
 
-type keyReader struct{ r *bufio.Reader }
+type keyReader struct {
+	r  *bufio.Reader
+	fd int // poll için (negatifse poll yok)
+}
+
+// waitReadable fd'ye ms süre bekleyerek veri gelip gelmediğini söyler.
+func waitReadable(fd int, ms int) bool {
+	if fd < 0 {
+		return false
+	}
+	var rfds syscall.FdSet
+	rfds.Bits[fd/64] |= 1 << (uint(fd) % 64)
+	tv := syscall.NsecToTimeval(int64(ms) * int64(time.Millisecond))
+	n, err := syscall.Select(fd+1, &rfds, nil, nil, &tv)
+	return err == nil && n > 0
+}
 
 func (k *keyReader) next() (todoapp.Key, bool) {
 	rn, _, err := k.r.ReadRune()
@@ -63,7 +79,8 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 	}
 	switch rn {
 	case 27:
-		if k.r.Buffered() == 0 {
+		if k.r.Buffered() == 0 && !waitReadable(k.fd, 25) {
+			// Tek başına ESC (dizi yoksa 25ms bekle; bölük gelen dizileri de yakala)
 			return todoapp.Key{Type: todoapp.KeyEsc}, true
 		}
 		b, err := k.r.ReadByte()
@@ -76,6 +93,9 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 		}
 		var seq []byte
 		for {
+			if k.r.Buffered() == 0 && !waitReadable(k.fd, 25) {
+				break
+			}
 			c, err := k.r.ReadByte()
 			if err != nil {
 				break
@@ -153,7 +173,7 @@ func Run(store *store.Store) int {
 	out.Flush()
 
 	app := todoapp.NewApp(store)
-	reader := &keyReader{r: bufio.NewReader(os.Stdin)}
+	reader := &keyReader{r: bufio.NewReader(os.Stdin), fd: int(os.Stdin.Fd())}
 
 	defer func() {
 		out.WriteString("\033[?25h\033[?1049l")

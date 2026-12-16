@@ -1,11 +1,14 @@
 package tui
 
 import (
+	"bufio"
 	todoapp "github.com/akamusti/todo/internal/app"
 	"github.com/akamusti/todo/internal/store"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Her boyutta (Ctrl++ ile küçülen pencere dahil) panic olmamalı,
@@ -117,4 +120,38 @@ func TestDisplayWidthWideChars(t *testing.T) {
 	if _, cur := windowText([]rune("你好"), 2, 10); cur != 4 {
 		t.Errorf("imleç genişliği 4 olmalıydı, %d", cur)
 	}
+}
+
+func TestKeyReaderSplitEscapeSequence(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	go func() {
+		_, _ = w.Write([]byte{27})
+		time.Sleep(5 * time.Millisecond) // aynı pakette değil, bölük geldikçe
+		_, _ = w.Write([]byte("[B"))
+	}()
+	kr := &keyReader{r: bufio.NewReader(r), fd: int(r.Fd())}
+	k, ok := kr.next()
+	if !ok || k.Type != todoapp.KeyDown {
+		t.Fatalf("bölük ok tuşu Down olmalıydı: %+v ok=%v", k, ok)
+	}
+	_ = w.Close()
+}
+
+func TestKeyReaderEscAlone(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	go func() { _, _ = w.Write([]byte{27}) }()
+	kr := &keyReader{r: bufio.NewReader(r), fd: int(r.Fd())}
+	k, ok := kr.next()
+	if !ok || k.Type != todoapp.KeyEsc {
+		t.Fatalf("tek ESC, Esc olmalıydı: %+v ok=%v", k, ok)
+	}
+	_ = w.Close()
 }
