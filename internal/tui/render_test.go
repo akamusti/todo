@@ -225,3 +225,15 @@ func TestPopupContentUsesFloatBg(t *testing.T) {
 		t.Fatal("popup içeriği FloatBg zeminini taşımalıydı (yama bug'ı)")
 	}
 }
+
+func TestSettingsShowsNoColorSuffix(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.OpenSettings()
+	out := render(a, 110, 28)
+	if !strings.Contains(out, "(NO_COLOR)") {
+		t.Fatal("NO_COLOR aktifken tema satırında (NO_COLOR) uyarısı olmalıydı")
+	}
+}

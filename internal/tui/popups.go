@@ -6,6 +6,7 @@ import (
 	"github.com/akamusti/todo/internal/config"
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/theme"
+	"os"
 	"strings"
 )
 
@@ -278,6 +279,9 @@ func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
 	themeName := i18n.S.ThemeNight
 	if config.Current.Theme == "day" {
 		themeName = i18n.S.ThemeDay
+	}
+	if os.Getenv("NO_COLOR") != "" {
+		themeName += " (NO_COLOR)" // renkler kapalıyken tema değişimi görünmez; açıkça belirt
 	}
 	rows := [][2]string{
 		{i18n.S.SettingLang, langName},
