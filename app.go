@@ -241,7 +241,13 @@ func (a *App) MoveTask(delta int) {
 		return
 	}
 	target := cur.Index + delta
-	if target < 0 || target >= len(a.Store.Tasks) {
+	if target < 0 {
+		target = 0
+	}
+	if target > len(a.Store.Tasks)-1 {
+		target = len(a.Store.Tasks) - 1
+	}
+	if target == cur.Index {
 		return
 	}
 	a.Snapshot()

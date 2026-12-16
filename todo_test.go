@@ -407,6 +407,18 @@ func TestMultiDeleteSingleUndo(t *testing.T) {
 	}
 }
 
+func TestMoveTaskClamps(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('j')) // iki
+	a.HandleKey(keyR('5'))
+	a.HandleKey(keyR('K'))
+	if s.Tasks[0].Text != "iki" {
+		t.Fatalf("5K en üste taşımalıydı: %+v", s.Tasks)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
