@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
 	"syscall"
 	"time"
@@ -857,16 +858,39 @@ func runTUI(store *Store) int {
 		}
 	}()
 
+	// Tuşları ayrı goroutine'de oku; ana döngü SIGWINCH'te de uyanabilsin.
+	// (Ctrl++ ile font büyüyünce terminal boyutu değişir, tuş basılmadan da
+	//  ekranın yeni boyuta göre yeniden çizilmesi gerekir.)
+	keyCh := make(chan Key, 32)
+	go func() {
+		for {
+			k, okRead := reader.next()
+			if !okRead {
+				close(keyCh)
+				return
+			}
+			keyCh <- k
+		}
+	}()
+
+	winchCh := make(chan os.Signal, 4)
+	signal.Notify(winchCh, syscall.SIGWINCH)
+	defer signal.Stop(winchCh)
+
 	for !app.Quit {
 		w, h := getWinsize()
 		app.TermHeight = h
 		out.WriteString(render(app, w, h))
 		out.Flush()
-		k, okRead := reader.next()
-		if !okRead {
-			break
+		select {
+		case k, okRead := <-keyCh:
+			if !okRead {
+				return 0
+			}
+			app.HandleKey(k)
+		case <-winchCh:
+			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
 		}
-		app.HandleKey(k)
 	}
 	return 0
 }
