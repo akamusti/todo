@@ -946,6 +946,11 @@ func runTUI(store *Store) int {
 	signal.Notify(winchCh, syscall.SIGWINCH)
 	defer signal.Stop(winchCh)
 
+	// Dışarıdan kapatılırsak (SIGTERM/SIGINT) terminali restore ederek çık.
+	termCh := make(chan os.Signal, 2)
+	signal.Notify(termCh, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(termCh)
+
 	for !app.Quit {
 		w, h := getWinsize()
 		app.TermHeight = h
@@ -959,6 +964,8 @@ func runTUI(store *Store) int {
 			app.HandleKey(k)
 		case <-winchCh:
 			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
+		case <-termCh:
+			return 0
 		}
 	}
 	return 0
