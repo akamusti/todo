@@ -352,6 +352,24 @@ func TestCLIOddArgs(t *testing.T) {
 	}
 }
 
+func TestSearchNavWrapsAround(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('G'))
+	if a.Cursor != 2 {
+		t.Fatalf("setup %d", a.Cursor)
+	}
+	a.HandleKey(keyR('n'))
+	if a.Cursor != 0 {
+		t.Fatalf("n sonda başa sarmalıydı, cursor=%d", a.Cursor)
+	}
+	a.HandleKey(keyR('N'))
+	if a.Cursor != 2 {
+		t.Fatalf("N başta sona sarmalıydı, cursor=%d", a.Cursor)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)

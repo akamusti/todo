@@ -746,10 +746,14 @@ func (a *App) HandleKey(k Key) {
 		a.StartInput("search", a.Query)
 	case k.Type == KeyRune && r == 'n':
 		a.TakeCount()
-		a.MoveCursor(1)
+		if visLen > 0 {
+			a.Cursor = (a.Cursor + 1) % visLen
+		}
 	case k.Type == KeyRune && r == 'N':
 		a.TakeCount()
-		a.MoveCursor(-1)
+		if visLen > 0 {
+			a.Cursor = (a.Cursor - 1 + visLen) % visLen
+		}
 	case k.Type == KeyRune && r == '?':
 		a.ShowHelp = true
 		a.TakeCount()
