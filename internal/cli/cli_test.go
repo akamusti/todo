@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
 	"os"
 	"path/filepath"
@@ -149,5 +150,30 @@ func TestHelpAndUnknownDoNotCreateDataFile(t *testing.T) {
 	}
 	if _, err := os.Stat(data); !os.IsNotExist(err) {
 		t.Fatal("yardım/bilinmeyen komut veri dosyası OLUŞTURMAMALI")
+	}
+}
+
+func TestRunRefusesWhenLocked(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	holder := store.NewStore(p)
+	holder.Tasks = []store.Task{{Text: "mevcut"}}
+	holder.Save()
+	if err := holder.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Unlock()
+	var out, errb bytes.Buffer
+	code := Run([]string{"--file", p, "add", "yeni"}, &out, &errb)
+	if code != 2 || !strings.Contains(errb.String(), "kilitli") {
+		t.Fatalf("kilitliyken add reddedilmeliydi: code=%d err=%q", code, errb.String())
+	}
+	// Okuma (list) kilitten etkilenmez
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--file", p, "list"}, &out, &errb); code != 0 {
+		t.Fatalf("list kilitten etkilenmemeliydi: code=%d err=%q", code, errb.String())
 	}
 }

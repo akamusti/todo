@@ -131,3 +131,21 @@ func TestLoadSanitizesControlChars(t *testing.T) {
 		t.Fatalf("metin bozuldu: %q", s.Tasks[0].Text)
 	}
 }
+
+func TestLockExclusive(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "t.json")
+	s1 := NewStore(p)
+	if err := s1.Lock(); err != nil {
+		t.Fatalf("ilk kilit: %v", err)
+	}
+	s2 := NewStore(p)
+	if err := s2.Lock(); err == nil {
+		s2.Unlock()
+		t.Fatal("ikinci kilit başarılı olmamalıydı (çakışma engellenmeli)")
+	}
+	s1.Unlock()
+	if err := s2.Lock(); err != nil {
+		t.Fatalf("unlock sonrası kilit alınabilmeliydi: %v", err)
+	}
+	s2.Unlock()
+}

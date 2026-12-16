@@ -67,6 +67,24 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 
 	store := storepkg.NewStore(file)
 
+	// Değiştiren komutlar / TUI veri dosyasını kilitler: ikinci örnek üzerine yazamaz.
+	mutating := false
+	if len(args) == 0 {
+		mutating = isTTY(stdout)
+	} else {
+		switch args[0] {
+		case "add", "done", "undone", "rm", "del", "delete", "remove", "edit", "clear-done", "--add":
+			mutating = true
+		}
+	}
+	if mutating {
+		if err := store.Lock(); err != nil {
+			fmt.Fprintf(stderr, i18n.S.ErrLockedFmt+"\n", err)
+			return 2
+		}
+		defer store.Unlock()
+	}
+
 	if len(args) == 0 {
 		if !isTTY(stdout) {
 			cliList(store, 0, stdout)

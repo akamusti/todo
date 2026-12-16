@@ -2,3 +2,5 @@
 /todo
 todos.json
 *.tmp
+*.lock
+*.bak

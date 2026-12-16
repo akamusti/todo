@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -70,8 +71,35 @@ func expandHome(p string) string {
 }
 
 type Store struct {
-	Path  string
-	Tasks []Task
+	Path     string
+	Tasks    []Task
+	lockFile *os.File
+}
+
+// Lock veri dosyası için özel (exclusive) kilit alır. Aynı anda ikinci
+// bir örnek açılırsa görevler birbirinin üstüne yazamaz.
+func (s *Store) Lock() error {
+	if s.lockFile != nil {
+		return nil
+	}
+	f, err := os.OpenFile(s.Path+".lock", os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		_ = f.Close()
+		return err
+	}
+	s.lockFile = f
+	return nil
+}
+
+func (s *Store) Unlock() {
+	if s.lockFile != nil {
+		_ = syscall.Flock(int(s.lockFile.Fd()), syscall.LOCK_UN)
+		_ = s.lockFile.Close()
+		s.lockFile = nil
+	}
 }
 
 func NewStore(path string) *Store {

@@ -31,6 +31,7 @@ type Strings struct {
 	PriorityErr      string
 	PriorityNeeded   string
 	SaveFailedFmt    string
+	ErrLockedFmt     string
 
 	// App mesajları
 	MsgDone         string
@@ -171,6 +172,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	PriorityErr:      "Öncelik 0-3 arası olmalı: -p 1|2|3",
 	PriorityNeeded:   "Öncelik gerekli: -p 1|2|3",
 	SaveFailedFmt:    "Kaydedilemedi: %v",
+	ErrLockedFmt:     "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
 
 	MsgDone:         "Tamamlandı ✓",
 	MsgReopened:     "Geri alındı",
@@ -325,6 +327,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	PriorityErr:      "Priority must be 0-3: -p 1|2|3",
 	PriorityNeeded:   "Priority value required: -p 1|2|3",
 	SaveFailedFmt:    "Could not save: %v",
+	ErrLockedFmt:     "todo is locked by another terminal (%v). Close it first.",
 
 	MsgDone:         "Completed ✓",
 	MsgReopened:     "Reopened",
