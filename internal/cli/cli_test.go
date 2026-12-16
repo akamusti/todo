@@ -132,3 +132,22 @@ func TestFileFlagPositions(t *testing.T) {
 		t.Fatal("'milk' dosyası oluştu: --file metinde bayrak sanılmış")
 	}
 }
+
+func TestHelpAndUnknownDoNotCreateDataFile(t *testing.T) {
+	dir := t.TempDir()
+	data := filepath.Join(dir, "todos.json")
+	t.Setenv("TODO_FILE", data)
+	var out, errb bytes.Buffer
+	if code := Run([]string{"--help"}, &out, &errb); code != 0 {
+		t.Fatalf("--help code=%d", code)
+	}
+	if code := Run([]string{"list", "--help"}, &out, &errb); code != 0 {
+		t.Fatalf("list --help code=%d", code)
+	}
+	if code := Run([]string{"bilinmeyen"}, &out, &errb); code != 2 {
+		t.Fatalf("bilinmeyen komut code=%d", code)
+	}
+	if _, err := os.Stat(data); !os.IsNotExist(err) {
+		t.Fatal("yardım/bilinmeyen komut veri dosyası OLUŞTURMAMALI")
+	}
+}

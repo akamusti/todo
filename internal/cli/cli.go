@@ -47,6 +47,24 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			afterCommand = false
 		}
 	}
+	// Yardım ve bilinmeyen komutlar veri dosyasını bile oluşturmamalı:
+	// store'u bunları eledikten SONRA aç.
+	if len(args) > 0 {
+		if args[0] == "--help" || args[0] == "-h" || args[0] == "help" ||
+			(len(args) >= 2 && (args[1] == "--help" || args[1] == "-h")) {
+			fmt.Fprint(stdout, i18n.UsageText())
+			return 0
+		}
+		switch args[0] {
+		case "add", "list", "ls", "done", "undone", "rm", "del", "delete", "remove",
+			"edit", "clear-done", "--list", "--add":
+			// geçerli komut, devam et
+		default:
+			fmt.Fprintf(stderr, i18n.S.UnknownCmdFmt+"\n\n%s", args[0], i18n.UsageText())
+			return 2
+		}
+	}
+
 	store := storepkg.NewStore(file)
 
 	if len(args) == 0 {
@@ -55,12 +73,6 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			return 0
 		}
 		return tui.Run(store)
-	}
-
-	// Alt komut yardımı: todo list --help / todo add --help / todo done --help ...
-	if len(args) >= 2 && (args[1] == "--help" || args[1] == "-h") {
-		fmt.Fprint(stdout, i18n.UsageText())
-		return 0
 	}
 
 	switch args[0] {
