@@ -497,3 +497,19 @@ func TestPaletteNavigationWraps(t *testing.T) {
 		t.Fatalf("Ctrl-P de sarmalıydı, idx=%d", a.PaletteIndex)
 	}
 }
+
+func TestPaletteRanksSubstringMatchesFirst(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.OpenPalette()
+	for _, r := range "ara" {
+		a.HandleKey(Key{Type: KeyRune, Rune: r})
+	}
+	acts := a.PaletteActions()
+	if len(acts) == 0 || acts[0].ID != "search" {
+		t.Fatalf("'ara' için ilk sonuç Ara (substring) olmalıydı: %+v", acts)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
+	"strings"
 )
 
 // --- Komut paleti (Telescope tarzı) ---
@@ -37,13 +38,18 @@ func allPaletteActions() []PaletteAction {
 
 func (a *App) PaletteActions() []PaletteAction {
 	q := i18n.Fold(string(a.PaletteQuery))
-	var out []PaletteAction
+	// Tam eşleşenler (substring) önce, yalnızca fuzzy eşleşenler sonra sıralanır.
+	var sub, fuzzy []PaletteAction
 	for _, act := range allPaletteActions() {
-		if q == "" || fuzzyMatch(q, i18n.Fold(act.Title)) {
-			out = append(out, act)
+		title := i18n.Fold(act.Title)
+		switch {
+		case q == "" || strings.Contains(title, q):
+			sub = append(sub, act)
+		case fuzzyMatch(q, title):
+			fuzzy = append(fuzzy, act)
 		}
 	}
-	return out
+	return append(sub, fuzzy...)
 }
 
 func fuzzyMatch(query, text string) bool {
