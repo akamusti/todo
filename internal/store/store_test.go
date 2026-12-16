@@ -110,3 +110,24 @@ func TestVisibleTasksTurkishFold(t *testing.T) {
 		t.Fatalf("EN: 'title' araması TITLE görevini bulmalıydı, got=%d", len(got))
 	}
 }
+
+func TestLoadSanitizesControlChars(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	bozuk := "[{\"text\":\"a\\u001b[31mKIRMIZI\\nsatir2\\t!bitti\",\"done\":false,\"priority\":0,\"created\":\"\"}]"
+	if err := os.WriteFile(p, []byte(bozuk), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(p)
+	if len(s.Tasks) != 1 {
+		t.Fatalf("görev yüklenmeliydi: %+v", s.Tasks)
+	}
+	for _, r := range s.Tasks[0].Text {
+		if r < 0x20 || r == 0x7f {
+			t.Fatalf("kontrol karakteri kaldı: %q", s.Tasks[0].Text)
+		}
+	}
+	if !strings.Contains(s.Tasks[0].Text, "KIRMIZI") || !strings.Contains(s.Tasks[0].Text, "satir2") {
+		t.Fatalf("metin bozuldu: %q", s.Tasks[0].Text)
+	}
+}

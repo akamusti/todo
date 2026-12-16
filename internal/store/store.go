@@ -19,6 +19,21 @@ type Task struct {
 	Created  string `json:"created"`
 }
 
+// SanitizeText kontrol karakterlerini (ESC, newline, tab...) boşlukla değiştirir.
+// Görev metni terminale ham basıldığı için bunlar arayüzü bozabilir/ele geçirebilir.
+func SanitizeText(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			b.WriteRune(' ')
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func NowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
 
 func SeedTasks() []Task {
@@ -92,6 +107,7 @@ func (s *Store) Load() {
 	}
 	s.Tasks = []Task{}
 	for _, t := range raw {
+		t.Text = SanitizeText(t.Text)
 		if strings.TrimSpace(t.Text) != "" {
 			// Bozuk/elle yazılmış dosyalarda önceliği aralığa çek
 			// (aralık dışı değer Priorities[] erişiminde panic yapardı).

@@ -207,6 +207,11 @@ func cliAdd(store *storepkg.Store, text string, prio int, out, stderr io.Writer)
 	if prio > 3 {
 		prio = 3
 	}
+	text = storepkg.SanitizeText(text)
+	if strings.TrimSpace(text) == "" {
+		fmt.Fprintln(stderr, i18n.S.UsageAdd)
+		return 2
+	}
 	store.Tasks = append(store.Tasks, storepkg.Task{Text: text, Priority: prio, Created: storepkg.NowStr()})
 	if err := store.Save(); err != nil {
 		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
