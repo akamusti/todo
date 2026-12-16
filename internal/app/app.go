@@ -362,6 +362,16 @@ func (a *App) HandleInputKey(k Key) {
 		if a.InputPos < len(a.InputText) {
 			a.InputText = append(a.InputText[:a.InputPos], a.InputText[a.InputPos+1:]...)
 		}
+	case KeyUp:
+		if a.InputMode == "search" {
+			a.MoveCursor(-1)
+			return
+		}
+	case KeyDown:
+		if a.InputMode == "search" {
+			a.MoveCursor(1)
+			return
+		}
 	case KeyLeft:
 		if a.InputPos > 0 {
 			a.InputPos--

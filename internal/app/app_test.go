@@ -398,3 +398,24 @@ func TestDeleteWithStaleCursorDoesNotPanic(t *testing.T) {
 		t.Fatalf("clamp sonrası son görev silinmeliydi: %+v", s.Tasks)
 	}
 }
+
+func TestSearchArrowsNavigate(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('/'))
+	// canlı sorgu "bir" ile başlar (önceki query boş; ilk harf birleşir diye Ctrl-U)
+	a.HandleKey(Key{Type: KeyCtrlU})
+	typeText(a, "i") // bir, iki eşleşir
+	if a.Cursor != 0 {
+		t.Fatalf("setup cursor %d", a.Cursor)
+	}
+	a.HandleKey(Key{Type: KeyDown})
+	if a.Cursor != 1 {
+		t.Fatalf("aşağı ok sonraki sonuca gitmeliydi, cursor=%d", a.Cursor)
+	}
+	a.HandleKey(Key{Type: KeyUp})
+	if a.Cursor != 0 {
+		t.Fatalf("yukarı ok geri dönmeliydi, cursor=%d", a.Cursor)
+	}
+}
