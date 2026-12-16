@@ -192,3 +192,18 @@ func TestDoneOnEmptyListMessage(t *testing.T) {
 		t.Fatalf("boş liste mesajı yanlış: code=%d err=%q", code, errb.String())
 	}
 }
+
+func TestEditRejectsEmptyText(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "asil görev"}}
+	s.Save()
+	var out, errb bytes.Buffer
+	if code := Run([]string{"--file", p, "edit", "1", "   "}, &out, &errb); code != 2 {
+		t.Fatalf("boş edit reddedilmeliydi, code=%d", code)
+	}
+	if st := store.NewStore(p); len(st.Tasks) != 1 || st.Tasks[0].Text != "asil görev" {
+		t.Fatalf("görev korunmalıydı: %+v", st.Tasks)
+	}
+}

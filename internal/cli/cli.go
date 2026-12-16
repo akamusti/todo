@@ -365,6 +365,10 @@ func cliRemove(store *storepkg.Store, nums []int, out, stderr io.Writer) int {
 }
 
 func cliEdit(store *storepkg.Store, number int, text string, out, stderr io.Writer) int {
+	if strings.TrimSpace(text) == "" {
+		fmt.Fprintln(stderr, i18n.S.UsageEdit)
+		return 2
+	}
 	if !checkNums(store, []int{number}, stderr) {
 		return 2
 	}
