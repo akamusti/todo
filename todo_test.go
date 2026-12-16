@@ -202,6 +202,25 @@ func TestEscCancelsPendingOnly(t *testing.T) {
 	}
 }
 
+func TestGGRespectsCount(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('2'))
+	a.HandleKey(keyR('g'))
+	a.HandleKey(keyR('g'))
+	if a.Cursor != 1 {
+		t.Fatalf("2gg 2. göreve gitmeliydi, cursor=%d", a.Cursor)
+	}
+	a.HandleKey(keyR('9'))
+	a.HandleKey(keyR('9'))
+	a.HandleKey(keyR('g'))
+	a.HandleKey(keyR('g'))
+	if a.Cursor != 2 {
+		t.Fatalf("99gg sonda durmalıydı (clamp), cursor=%d", a.Cursor)
+	}
+}
+
 func TestDashboard(t *testing.T) {
 	s := tempStore(t)
 	a := NewApp(s)

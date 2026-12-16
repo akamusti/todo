@@ -624,8 +624,14 @@ func (a *App) HandleKey(k Key) {
 			return // Esc yalnızca bekleyen tuşu iptal eder
 		}
 		if p == "g" && k.Type == KeyRune && k.Rune == 'g' {
-			a.Cursor = 0
+			if a.Count != "" {
+				n, _ := strconv.Atoi(a.Count)
+				a.Cursor = n - 1
+			} else {
+				a.Cursor = 0
+			}
 			a.Count = ""
+			a.ClampCursor()
 			return
 		}
 		if p == "d" && k.Type == KeyRune && k.Rune == 'd' {
