@@ -9,31 +9,32 @@ import (
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
 type Strings struct {
-	Modes            [3]string
-	PriorityNames    [4]string
-	FilterMsgs       [3]string
-	Usage            string
-	NoTasks          string
-	ListEmptyFilter  string
-	AddedFmt         string
-	DoneVerb         string
-	ReopenedVerb     string
-	DeletedFmt       string
-	EditedFmt        string
-	ClearedFmt       string
-	UnknownFilterFmt string
-	UnknownCmdFmt    string
-	NumRequired      string
-	InvalidNumFmt    string
-	InvalidRangeFmt  string
-	UsageAdd         string
-	UsageEdit        string
-	PriorityErr      string
-	PriorityNeeded   string
-	SaveFailedFmt    string
-	ErrLockedFmt     string
-	ErrNoTasks       string
-	ErrFileEmpty     string
+	Modes             [3]string
+	PriorityNames     [4]string
+	FilterMsgs        [3]string
+	Usage             string
+	NoTasks           string
+	ListEmptyFilter   string
+	AddedFmt          string
+	DoneVerb          string
+	ReopenedVerb      string
+	DeletedFmt        string
+	EditedFmt         string
+	ClearedFmt        string
+	UnknownFilterFmt  string
+	UnknownCmdFmt     string
+	NumRequired       string
+	InvalidNumFmt     string
+	InvalidRangeFmt   string
+	UsageAdd          string
+	UsageEdit         string
+	PriorityErr       string
+	PriorityNeeded    string
+	SaveFailedFmt     string
+	ErrLockedFmt      string
+	ErrNoTasks        string
+	ErrFileEmpty      string
+	ErrFilterConflict string
 
 	// App mesajları
 	MsgDone         string
@@ -156,27 +157,28 @@ Kullanım:
 Numaralar 'todo list' çıktısındaki sıradır.
 Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değişir)
 `,
-	NoTasks:          "Görev yok. Eklemek için:  todo add \"ilk görev\"",
-	ListEmptyFilter:  "Bu filtrede görev yok.",
-	AddedFmt:         "Eklendi [%d]: %s",
-	DoneVerb:         "Bitti",
-	ReopenedVerb:     "Geri alındı",
-	DeletedFmt:       "Silindi [%d]: %s",
-	EditedFmt:        "Güncellendi [%d]: %s",
-	ClearedFmt:       "%d bitmiş görev temizlendi.",
-	UnknownFilterFmt: "Bilinmeyen filtre: %s (all|active|done)",
-	UnknownCmdFmt:    "Bilinmeyen komut: %s",
-	NumRequired:      "Numara gerekli (bkz. todo list)",
-	InvalidNumFmt:    "Geçersiz numara: %s",
-	InvalidRangeFmt:  "Hata: geçersiz numara: %s (1-%d arası olmalı, bkz. `todo list`)",
-	UsageAdd:         "Kullanım: todo add \"görev metni\"",
-	UsageEdit:        "Kullanım: todo edit NO \"yeni metin\"",
-	PriorityErr:      "Öncelik 0-3 arası olmalı: -p 1|2|3",
-	PriorityNeeded:   "Öncelik gerekli: -p 1|2|3",
-	SaveFailedFmt:    "Kaydedilemedi: %v",
-	ErrLockedFmt:     "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
-	ErrNoTasks:       "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
-	ErrFileEmpty:     "Dosya yolu boş olamaz (--file=...).",
+	NoTasks:           "Görev yok. Eklemek için:  todo add \"ilk görev\"",
+	ListEmptyFilter:   "Bu filtrede görev yok.",
+	AddedFmt:          "Eklendi [%d]: %s",
+	DoneVerb:          "Bitti",
+	ReopenedVerb:      "Geri alındı",
+	DeletedFmt:        "Silindi [%d]: %s",
+	EditedFmt:         "Güncellendi [%d]: %s",
+	ClearedFmt:        "%d bitmiş görev temizlendi.",
+	UnknownFilterFmt:  "Bilinmeyen filtre: %s (all|active|done)",
+	UnknownCmdFmt:     "Bilinmeyen komut: %s",
+	NumRequired:       "Numara gerekli (bkz. todo list)",
+	InvalidNumFmt:     "Geçersiz numara: %s",
+	InvalidRangeFmt:   "Hata: geçersiz numara: %s (1-%d arası olmalı, bkz. `todo list`)",
+	UsageAdd:          "Kullanım: todo add \"görev metni\"",
+	UsageEdit:         "Kullanım: todo edit NO \"yeni metin\"",
+	PriorityErr:       "Öncelik 0-3 arası olmalı: -p 1|2|3",
+	PriorityNeeded:    "Öncelik gerekli: -p 1|2|3",
+	SaveFailedFmt:     "Kaydedilemedi: %v",
+	ErrLockedFmt:      "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
+	ErrNoTasks:        "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
+	ErrFileEmpty:      "Dosya yolu boş olamaz (--file=...).",
+	ErrFilterConflict: "Filtre birden çok kez verilemez: %s",
 
 	MsgDone:         "Tamamlandı ✓",
 	MsgReopened:     "Geri alındı",
@@ -313,27 +315,28 @@ Usage:
 Numbers refer to 'todo list' output order.
 Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file)
 `,
-	NoTasks:          "No tasks. Add one with:  todo add \"first task\"",
-	ListEmptyFilter:  "No tasks in this filter.",
-	AddedFmt:         "Added [%d]: %s",
-	DoneVerb:         "Done",
-	ReopenedVerb:     "Reopened",
-	DeletedFmt:       "Deleted [%d]: %s",
-	EditedFmt:        "Updated [%d]: %s",
-	ClearedFmt:       "Cleared %d completed task(s).",
-	UnknownFilterFmt: "Unknown filter: %s (all|active|done)",
-	UnknownCmdFmt:    "Unknown command: %s",
-	NumRequired:      "Task number required (see todo list)",
-	InvalidNumFmt:    "Invalid number: %s",
-	InvalidRangeFmt:  "Error: invalid number: %s (must be 1-%d, see `todo list`)",
-	UsageAdd:         "Usage: todo add \"task text\"",
-	UsageEdit:        "Usage: todo edit NO \"new text\"",
-	PriorityErr:      "Priority must be 0-3: -p 1|2|3",
-	PriorityNeeded:   "Priority value required: -p 1|2|3",
-	SaveFailedFmt:    "Could not save: %v",
-	ErrLockedFmt:     "todo is locked by another terminal (%v). Close it first.",
-	ErrNoTasks:       "No tasks yet; add one with 'todo add ...' first.",
-	ErrFileEmpty:     "File path must not be empty (--file=...).",
+	NoTasks:           "No tasks. Add one with:  todo add \"first task\"",
+	ListEmptyFilter:   "No tasks in this filter.",
+	AddedFmt:          "Added [%d]: %s",
+	DoneVerb:          "Done",
+	ReopenedVerb:      "Reopened",
+	DeletedFmt:        "Deleted [%d]: %s",
+	EditedFmt:         "Updated [%d]: %s",
+	ClearedFmt:        "Cleared %d completed task(s).",
+	UnknownFilterFmt:  "Unknown filter: %s (all|active|done)",
+	UnknownCmdFmt:     "Unknown command: %s",
+	NumRequired:       "Task number required (see todo list)",
+	InvalidNumFmt:     "Invalid number: %s",
+	InvalidRangeFmt:   "Error: invalid number: %s (must be 1-%d, see `todo list`)",
+	UsageAdd:          "Usage: todo add \"task text\"",
+	UsageEdit:         "Usage: todo edit NO \"new text\"",
+	PriorityErr:       "Priority must be 0-3: -p 1|2|3",
+	PriorityNeeded:    "Priority value required: -p 1|2|3",
+	SaveFailedFmt:     "Could not save: %v",
+	ErrLockedFmt:      "todo is locked by another terminal (%v). Close it first.",
+	ErrNoTasks:        "No tasks yet; add one with 'todo add ...' first.",
+	ErrFileEmpty:      "File path must not be empty (--file=...).",
+	ErrFilterConflict: "Filter specified multiple times: %s",
 
 	MsgDone:         "Completed ✓",
 	MsgReopened:     "Reopened",

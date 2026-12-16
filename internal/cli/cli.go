@@ -109,13 +109,21 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 		mode := 0
 		rest := args[1:]
 		// eski kullanım: todo --list
+		seenFilter := false
 		for _, a := range rest {
 			switch a {
-			case "active":
-				mode = 1
-			case "done":
-				mode = 2
-			case "all":
+			case "active", "done", "all":
+				if seenFilter {
+					fmt.Fprintf(stderr, i18n.S.ErrFilterConflict+"\n", a)
+					return 2
+				}
+				seenFilter = true
+				switch a {
+				case "active":
+					mode = 1
+				case "done":
+					mode = 2
+				}
 			default:
 				fmt.Fprintf(stderr, i18n.S.UnknownFilterFmt+"\n", a)
 				return 2

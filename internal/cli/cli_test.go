@@ -222,3 +222,22 @@ func TestEmptyFileFlagIsError(t *testing.T) {
 		t.Fatal("varsayılan dosya oluşmamalıydı")
 	}
 }
+
+func TestConflictingListFiltersError(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bir"}}
+	s.Save()
+	var out, errb bytes.Buffer
+	if code := Run([]string{"--file", p, "list", "active", "done"}, &out, &errb); code != 2 {
+		t.Fatalf("çelişkili filtre hata vermeliydi, code=%d", code)
+	}
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--file", p, "list", "active"}, &out, &errb); code != 0 {
+		t.Fatalf("tek filtre çalışmalıydı, code=%d err=%q", code, errb.String())
+	}
+}
