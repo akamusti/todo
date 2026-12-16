@@ -477,3 +477,23 @@ func TestSearchPageKeysNavigate(t *testing.T) {
 		t.Fatalf("PgUp başa taşımalıydı, cursor=%d", a.Cursor)
 	}
 }
+
+func TestPaletteNavigationWraps(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.OpenPalette()
+	n := len(a.PaletteActions())
+	a.HandleKey(Key{Type: KeyUp})
+	if a.PaletteIndex != n-1 {
+		t.Fatalf("başta yukarı son öğeye sarmalıydı, idx=%d (n=%d)", a.PaletteIndex, n)
+	}
+	a.HandleKey(Key{Type: KeyDown})
+	if a.PaletteIndex != 0 {
+		t.Fatalf("sonda aşağı başa sarmalıydı, idx=%d", a.PaletteIndex)
+	}
+	a.HandleKey(Key{Type: KeyCtrlP})
+	if a.PaletteIndex != n-1 {
+		t.Fatalf("Ctrl-P de sarmalıydı, idx=%d", a.PaletteIndex)
+	}
+}

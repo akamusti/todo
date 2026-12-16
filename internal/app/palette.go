@@ -74,17 +74,13 @@ func (a *App) HandlePaletteKey(k Key) {
 			return
 		}
 		a.ExecutePalette(acts[a.PaletteIndex].ID)
-	case KeyUp:
-		if a.PaletteIndex > 0 {
-			a.PaletteIndex--
+	case KeyUp, KeyCtrlP:
+		if n := len(a.PaletteActions()); n > 0 {
+			a.PaletteIndex = (a.PaletteIndex - 1 + n) % n
 		}
 	case KeyDown, KeyCtrlN:
-		if a.PaletteIndex < len(a.PaletteActions())-1 {
-			a.PaletteIndex++
-		}
-	case KeyCtrlP:
-		if a.PaletteIndex > 0 {
-			a.PaletteIndex--
+		if n := len(a.PaletteActions()); n > 0 {
+			a.PaletteIndex = (a.PaletteIndex + 1) % n
 		}
 	case KeyCtrlU:
 		a.PaletteQuery = nil
