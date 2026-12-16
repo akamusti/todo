@@ -156,6 +156,9 @@ func repeat(s string, n int) string {
 }
 func dispLen(s string) int { return utf8.RuneCountInString(s) }
 func disp(s string, maxLen int) string {
+	if maxLen <= 0 {
+		return ""
+	}
 	r := []rune(s)
 	if len(r) > maxLen {
 		r = r[:maxLen]
@@ -173,9 +176,15 @@ func padRight(s string, width int) string {
 type canvas struct {
 	b strings.Builder
 	w int
+	h int
 }
 
 func (c *canvas) put(y, x int, s string) {
+	// Ekran dışı koordinatları yoksay: resize anında taşan satırlar
+	// terminalde kaymaya/bozulmaya yol açmasın.
+	if y < 0 || x < 0 || (c.w > 0 && x >= c.w) || (c.h > 0 && y >= c.h) {
+		return
+	}
 	fmt.Fprintf(&c.b, "\033[%d;%dH", y+1, x+1)
 	c.b.WriteString(s)
 }
@@ -216,10 +225,10 @@ var helpLines = []string{
 
 // render: dashboard / editör / küçük terminal ayrımı
 func render(app *App, w, h int) string {
-	if w < 72 || h < 18 {
+	if w < 72 || h < 18 || (app.Dashboard && h < 24) {
 		return renderClassic(app, w, h)
 	}
-	c := &canvas{w: w}
+	c := &canvas{w: w, h: h}
 	app.TermHeight = h
 	for y := 0; y < h; y++ {
 		c.fillRow(y)
@@ -567,13 +576,25 @@ func drawStatusline(c *canvas, app *App, y, w int, vis []visItem) {
 // --- Popup'lar (snacks tarzı yüzen pencereler) ---
 
 func floatBox(c *canvas, w, h, fw, fh int, borderColor, title string) (ix, iy, iw, ih int) {
-	x := (w - fw) / 2
-	y := (h - fh) / 2
-	if y < 0 {
-		y = 0
+	if fw > w {
+		fw = w
+	}
+	if fw < 4 {
+		fw = 4
 	}
 	if fh > h {
 		fh = h
+	}
+	if fh < 3 {
+		fh = 3
+	}
+	x := (w - fw) / 2
+	y := (h - fh) / 2
+	if x < 0 {
+		x = 0
+	}
+	if y < 0 {
+		y = 0
 	}
 	// Gölge (sağ-alt tarafa koyu blok)
 	for yy := y; yy < y+fh && yy < h; yy++ {
@@ -668,6 +689,12 @@ func drawPalette(c *canvas, app *App, w, h int) {
 	}
 	acts := app.PaletteActions()
 	maxShow := 9
+	if h < 17 {
+		maxShow = h - 6
+		if maxShow < 3 {
+			maxShow = 3
+		}
+	}
 	fh := 4 + maxShow + 1
 	ix, iy, iw, _ := floatBox(c, w, h, fw, fh, th.Yellow, ": Komutlar")
 	c.put(iy, ix+1, th.Yellow+stBold+"> "+stReset)
@@ -745,7 +772,8 @@ func drawToast(c *canvas, app *App, w, h int) {
 
 // renderClassic: küçük terminaller (tema renkleriyle sade düzen)
 func renderClassic(app *App, w, h int) string {
-	var b strings.Builder
+	c := &canvas{w: w, h: h}
+	b := &c.b
 	b.WriteString("\033[H\033[2J")
 	if h < 8 || w < 24 {
 		b.WriteString(th.Muted + "Terminal çok küçük" + stReset)
@@ -763,7 +791,10 @@ func renderClassic(app *App, w, h int) string {
 	}
 	innerW := boxW - 2
 	put := func(y, x int, s string) {
-		fmt.Fprintf(&b, "\033[%d;%dH", y+1, x+1)
+		if y < 0 || y >= h || x < 0 || x >= w {
+			return
+		}
+		fmt.Fprintf(b, "\033[%d;%dH", y+1, x+1)
 		b.WriteString(s)
 	}
 	put(boxY, boxX, th.Border+"╭"+repeat("─", innerW)+"╮"+stReset)
@@ -799,8 +830,22 @@ func renderClassic(app *App, w, h int) string {
 		app.Offset = app.Cursor - page + 1
 	}
 	vis := app.Visible()
-	_ = total
-	if len(vis) == 0 {
+	if app.Dashboard {
+		// Küçük terminalde de dashboard menüsü görünür olsun
+		// (Ctrl++ ile küçülen pencerede j/k görünmez menüyü kaydırmasın).
+		put(listY0, boxX+3, th.Muted+fmt.Sprintf("%d aktif · %d bitti · %d toplam", active, done, total)+stReset)
+		for i, it := range DashboardItems() {
+			yy := listY0 + 2 + i
+			if yy >= boxY+boxH-2 {
+				break
+			}
+			if i == app.DashIndex {
+				put(yy, boxX+1, th.TabBg+th.Fg+stBold+padRight("› "+it.Label+"  "+it.Hint, innerW)+stReset)
+			} else {
+				put(yy, boxX+3, th.Fg+disp(it.Label+"  "+it.Hint, innerW-2)+stReset)
+			}
+		}
+	} else if len(vis) == 0 {
 		put(listY0+1, boxX+3, th.Muted+"○  Henüz görev yok — i/o ile ekle"+stReset)
 	} else {
 		for r := 0; r < page; r++ {
@@ -828,7 +873,9 @@ func renderClassic(app *App, w, h int) string {
 		}
 	}
 	statusY := boxY + boxH - 2
-	if app.InputMode != "" {
+	// Sığarsa popup'lar klasik görünümde de çizilir; çok küçükse input satır içi kalır.
+	floatsOK := w >= 46 && h >= 11
+	if app.InputMode != "" && !floatsOK {
 		put(statusY, boxX+2, th.Blue+stBold+"> "+string(app.InputText)+stReset)
 		b.WriteString(fmt.Sprintf("\033[%d;%dH", statusY+1, boxX+2+2+app.InputPos+1))
 		b.WriteString("\033[?25h")
@@ -836,6 +883,28 @@ func renderClassic(app *App, w, h int) string {
 		b.WriteString("\033[?25l")
 		put(statusY, boxX+2, th.Muted+disp(app.Message, innerW-6)+stReset)
 		put(boxY+boxH, boxX+1, th.Muted+disp("j/k · gg/G · Space ✓ · i ekle · : palet · ? yardım · q çıkış", boxW)+stReset)
+	}
+	if floatsOK {
+		if app.InputMode == "add" || app.InputMode == "edit" {
+			drawInputFloat(c, app, w, h)
+		} else if app.InputMode == "search" {
+			drawSearchFloat(c, app, w, h)
+		}
+		if app.ConfirmDelete {
+			drawConfirmFloat(c, app, w, h)
+		}
+		if app.ShowWhichKey {
+			drawWhichKey(c, w, h)
+		}
+		if app.PaletteOpen {
+			drawPalette(c, app, w, h)
+		}
+		if app.ShowHelp {
+			drawHelpFloat(c, w, h)
+		}
+		if app.Message != "" && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
+			drawToast(c, app, w, h)
+		}
 	}
 	return b.String()
 }
