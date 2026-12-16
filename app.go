@@ -217,11 +217,16 @@ func (a *App) ToggleCurrent() {
 }
 
 func (a *App) DeleteCurrent() {
+	a.Snapshot()
+	a.deleteCurrentLocked()
+}
+
+// deleteCurrentLocked: snapshot almadan siler (çoklu silmede tek undo için).
+func (a *App) deleteCurrentLocked() {
 	vis := a.Visible()
 	if len(vis) == 0 {
 		return
 	}
-	a.Snapshot()
 	idx := vis[a.Cursor].Index
 	text := vis[a.Cursor].Task.Text
 	a.Store.Tasks = append(a.Store.Tasks[:idx], a.Store.Tasks[idx+1:]...)
@@ -593,8 +598,9 @@ func (a *App) HandleKey(k Key) {
 			if n < 1 {
 				n = 1
 			}
+			a.Snapshot()
 			for i := 0; i < n; i++ {
-				a.DeleteCurrent()
+				a.deleteCurrentLocked()
 			}
 		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
 			a.ConfirmDelete = false

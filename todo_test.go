@@ -390,6 +390,23 @@ func TestSearchCancelRestoresQuery(t *testing.T) {
 	}
 }
 
+func TestMultiDeleteSingleUndo(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('2'))
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('y'))
+	if len(s.Tasks) != 1 || s.Tasks[0].Text != "üç" {
+		t.Fatalf("2dd sonrası: %+v", s.Tasks)
+	}
+	a.HandleKey(keyR('u'))
+	if len(s.Tasks) != 3 || s.Tasks[0].Text != "bir" || s.Tasks[1].Text != "iki" {
+		t.Fatalf("tek u ikisini de geri getirmeliydi: %+v", s.Tasks)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
