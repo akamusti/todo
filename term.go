@@ -1,0 +1,206 @@
+package main
+
+import (
+	"bufio"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"unsafe"
+)
+
+// --- Terminal: raw mod + pencere boyutu (sadece standart kütüphane) ---
+
+type winsize struct{ Row, Col, Xpixel, Ypixel uint16 }
+
+func ioctl(fd uintptr, req uintptr, arg unsafe.Pointer) bool {
+	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, req, uintptr(arg))
+	return errno == 0
+}
+
+func getWinsize() (int, int) {
+	ws := winsize{}
+	if ioctl(os.Stdout.Fd(), syscall.TIOCGWINSZ, unsafe.Pointer(&ws)) && ws.Col > 0 {
+		return int(ws.Col), int(ws.Row)
+	}
+	return 80, 24
+}
+
+func makeRaw(fd uintptr) (*syscall.Termios, bool) {
+	old := &syscall.Termios{}
+	if !ioctl(fd, syscall.TCGETS, unsafe.Pointer(old)) {
+		return nil, false
+	}
+	raw := *old
+	raw.Iflag &^= syscall.IGNBRK | syscall.BRKINT | syscall.PARMRK | syscall.ISTRIP |
+		syscall.INLCR | syscall.IGNCR | syscall.ICRNL | syscall.IXON
+	raw.Oflag &^= syscall.OPOST
+	raw.Lflag &^= syscall.ECHO | syscall.ECHONL | syscall.ICANON | syscall.ISIG | syscall.IEXTEN
+	raw.Cflag &^= syscall.CSIZE | syscall.PARENB
+	raw.Cflag |= syscall.CS8
+	raw.Cc[syscall.VMIN] = 1
+	raw.Cc[syscall.VTIME] = 0
+	if !ioctl(fd, syscall.TCSETS, unsafe.Pointer(&raw)) {
+		return nil, false
+	}
+	return old, true
+}
+
+func restoreTerm(fd uintptr, old *syscall.Termios) {
+	ioctl(fd, syscall.TCSETS, unsafe.Pointer(old))
+}
+
+// --- Tuş okuma ---
+
+type keyReader struct{ r *bufio.Reader }
+
+func (k *keyReader) next() (Key, bool) {
+	rn, _, err := k.r.ReadRune()
+	if err != nil {
+		return Key{}, false
+	}
+	switch rn {
+	case 27:
+		if k.r.Buffered() == 0 {
+			return Key{Type: KeyEsc}, true
+		}
+		b, err := k.r.ReadByte()
+		if err != nil {
+			return Key{Type: KeyEsc}, true
+		}
+		if b != '[' && b != 'O' {
+			k.r.UnreadByte()
+			return Key{Type: KeyEsc}, true
+		}
+		var seq []byte
+		for {
+			c, err := k.r.ReadByte()
+			if err != nil {
+				break
+			}
+			seq = append(seq, c)
+			if (c >= 'A' && c <= 'Z') || c == '~' || c == 'Z' {
+				break
+			}
+			if len(seq) > 6 {
+				break
+			}
+		}
+		s := string(seq)
+		switch {
+		case strings.HasSuffix(s, "A"):
+			return Key{Type: KeyUp}, true
+		case strings.HasSuffix(s, "B"):
+			return Key{Type: KeyDown}, true
+		case strings.HasSuffix(s, "C"):
+			return Key{Type: KeyRight}, true
+		case strings.HasSuffix(s, "D"):
+			return Key{Type: KeyLeft}, true
+		case strings.HasSuffix(s, "H"):
+			return Key{Type: KeyHome}, true
+		case strings.HasSuffix(s, "F"):
+			return Key{Type: KeyEnd}, true
+		case s == "Z":
+			return Key{Type: KeyBacktab}, true
+		case strings.HasPrefix(s, "5"):
+			return Key{Type: KeyPgUp}, true
+		case strings.HasPrefix(s, "6"):
+			return Key{Type: KeyPgDn}, true
+		case strings.HasPrefix(s, "3"):
+			return Key{Type: KeyDelete}, true
+		case strings.HasPrefix(s, "1") || strings.HasPrefix(s, "7"):
+			return Key{Type: KeyHome}, true
+		case strings.HasPrefix(s, "4") || strings.HasPrefix(s, "8"):
+			return Key{Type: KeyEnd}, true
+		}
+		return Key{Type: KeyEsc}, true
+	case '\r', '\n':
+		return Key{Type: KeyEnter}, true
+	case '\t':
+		return Key{Type: KeyTab}, true
+	case 127, 8:
+		return Key{Type: KeyBackspace}, true
+	case 3:
+		return Key{Type: KeyCtrlC}, true
+	case 4:
+		return Key{Type: KeyCtrlD}, true
+	case 21:
+		return Key{Type: KeyCtrlU}, true
+	case 23:
+		return Key{Type: KeyCtrlW}, true
+	case 1:
+		return Key{Type: KeyCtrlA}, true
+	case 5:
+		return Key{Type: KeyCtrlE}, true
+	case 11:
+		return Key{Type: KeyCtrlK}, true
+	case 16:
+		return Key{Type: KeyCtrlP}, true
+	case 14:
+		return Key{Type: KeyCtrlN}, true
+	default:
+		return Key{Type: KeyRune, Rune: rn}, true
+	}
+}
+
+func runTUI(store *Store) int {
+	fd := os.Stdin.Fd()
+	old, ok := makeRaw(fd)
+	out := bufio.NewWriter(os.Stdout)
+	out.WriteString("\033[?1049h\033[?25l")
+	out.Flush()
+
+	app := NewApp(store)
+	reader := &keyReader{r: bufio.NewReader(os.Stdin)}
+
+	defer func() {
+		out.WriteString("\033[?25h\033[?1049l")
+		out.Flush()
+		if ok && old != nil {
+			restoreTerm(fd, old)
+		}
+	}()
+
+	// Tuşları ayrı goroutine'de oku; ana döngü SIGWINCH'te de uyanabilsin.
+	// (Ctrl++ ile font büyüyünce terminal boyutu değişir, tuş basılmadan da
+	//  ekranın yeni boyuta göre yeniden çizilmesi gerekir.)
+	keyCh := make(chan Key, 32)
+	go func() {
+		for {
+			k, okRead := reader.next()
+			if !okRead {
+				close(keyCh)
+				return
+			}
+			keyCh <- k
+		}
+	}()
+
+	winchCh := make(chan os.Signal, 4)
+	signal.Notify(winchCh, syscall.SIGWINCH)
+	defer signal.Stop(winchCh)
+
+	// Dışarıdan kapatılırsak (SIGTERM/SIGINT) terminali restore ederek çık.
+	termCh := make(chan os.Signal, 2)
+	signal.Notify(termCh, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(termCh)
+
+	for !app.Quit {
+		w, h := getWinsize()
+		app.TermHeight = h
+		out.WriteString(render(app, w, h))
+		out.Flush()
+		select {
+		case k, okRead := <-keyCh:
+			if !okRead {
+				return 0
+			}
+			app.HandleKey(k)
+		case <-winchCh:
+			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
+		case <-termCh:
+			return 0
+		}
+	}
+	return 0
+}

@@ -1,0 +1,94 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestStoreRoundtrip(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "süt al", Done: true, Priority: 3}, {Text: "koş"}}
+	s.Save()
+	s2 := NewStore(p)
+	if len(s2.Tasks) != 2 || s2.Tasks[0].Text != "süt al" || !s2.Tasks[0].Done || s2.Tasks[0].Priority != 3 {
+		t.Fatalf("roundtrip bozuk: %+v", s2.Tasks)
+	}
+}
+
+func TestStoreCorruptAndClamp(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "bozuk.json")
+	bozuk := `[{"text":"x","done":false,"priority":99,"created":""},{"text":"y","done":false,"priority":-5,"created":""}]`
+	if err := os.WriteFile(p, []byte(bozuk), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(p) // panic olmamalı, öncelikler aralığa çekilmeli
+	if len(s.Tasks) != 2 || s.Tasks[0].Priority != 3 || s.Tasks[1].Priority != 0 {
+		t.Fatalf("clamp: %+v", s.Tasks)
+	}
+	// Bozuk JSON: dosya olduğu gibi kalmalı (üzerine seed yazılmamalı)
+	p2 := filepath.Join(dir, "cop.json")
+	if err := os.WriteFile(p2, []byte("{bozuk"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s2 := NewStore(p2)
+	if len(s2.Tasks) != 0 {
+		t.Fatalf("bozuk json boş liste vermeli: %+v", s2.Tasks)
+	}
+	data, _ := os.ReadFile(p2)
+	if string(data) != "{bozuk" {
+		t.Fatalf("bozuk dosya değiştirilmemeliydi: %q", data)
+	}
+	// Okunamayan yol (klasör): seed üzerine yazmaya kalkmamalı
+	s3 := NewStore(dir)
+	if len(s3.Tasks) != 0 {
+		t.Fatalf("klasör yolunda boş liste beklenir: %+v", s3.Tasks)
+	}
+	// Boş liste "[]" olarak kaydedilmeli, "null" değil
+	p4 := filepath.Join(dir, "bos.json")
+	s4 := NewStore(p4)
+	s4.Tasks = nil
+	if err := s4.Save(); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(p4)
+	if strings.TrimSpace(string(data)) != "[]" {
+		t.Fatalf("boş liste [] olmalı: %q", data)
+	}
+}
+
+func TestFilter(t *testing.T) {
+	tasks := []Task{{Text: "a"}, {Text: "b", Done: true}, {Text: "abc"}}
+	if len(visOf(tasks, 0, "")) != 3 || len(visOf(tasks, 1, "")) != 2 || len(visOf(tasks, 2, "")) != 1 {
+		t.Fatal("filtre hatalı")
+	}
+	if len(visOf(tasks, 0, "ab")) != 1 {
+		t.Fatal("arama hatalı")
+	}
+}
+
+func TestCorruptFileBackedUp(t *testing.T) {
+	dir := t.TempDir()
+	pth := filepath.Join(dir, "todos.json")
+	if err := os.WriteFile(pth, []byte("{bozuk veri"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = NewStore(pth)
+	bak, err := os.ReadFile(pth + ".bak")
+	if err != nil || string(bak) != "{bozuk veri" {
+		t.Fatalf("bozuk dosyanın .bak yedeği olmalıydı: %q err=%v", bak, err)
+	}
+	// İkinci yüklemede mevcut .bak ezilmemeli
+	if err := os.WriteFile(pth+".bak", []byte("isaret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = NewStore(pth)
+	bak, _ = os.ReadFile(pth + ".bak")
+	if string(bak) != "isaret" {
+		t.Fatalf("var olan .bak ezilmemeliydi: %q", bak)
+	}
+}

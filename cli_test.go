@@ -1,0 +1,102 @@
+package main
+
+import (
+	"bytes"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCLI(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}}
+	s.Save()
+
+	run := func(vars ...string) (int, string, string) {
+		var out, errb bytes.Buffer
+		code := runWithFile(p, vars, &out, &errb)
+		return code, out.String(), errb.String()
+	}
+
+	if code, out, _ := run("add", "süt", "al"); code != 0 || !strings.Contains(out, "Eklendi") {
+		t.Fatalf("add: %d %q", code, out)
+	}
+	if _, out, _ := run("list"); !strings.Contains(out, "1. [ ]  bir") {
+		t.Fatalf("list:\n%s", out)
+	}
+	if code, _, _ := run("done", "1"); code != 0 {
+		t.Fatal("done code")
+	}
+	if st := NewStore(p); !st.Tasks[0].Done {
+		t.Fatal("done uygulanmadı")
+	}
+	if code, _, err := run("done", "99"); code != 2 || !strings.Contains(err, "geçersiz") {
+		t.Fatalf("invalid: %d %q", code, err)
+	}
+	if code, _, _ := run("rm", "1"); code != 0 {
+		t.Fatal("rm code")
+	}
+	if st := NewStore(p); len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" {
+		t.Fatalf("rm: %+v", st.Tasks)
+	}
+}
+
+func TestCLIRemoveDuplicateNumbers(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s.Save()
+	var out, errb bytes.Buffer
+	code := runWithFile(p, []string{"rm", "1", "1"}, &out, &errb)
+	if code != 0 {
+		t.Fatalf("code %d err %q", code, errb.String())
+	}
+	st := NewStore(p)
+	if len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" || st.Tasks[1].Text != "üç" {
+		t.Fatalf("rm 1 1 yanlış sildi: %+v", st.Tasks)
+	}
+}
+
+func TestCLIOddArgs(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}}
+	s.Save()
+	run := func(vars ...string) (int, string, string) {
+		var out, errb bytes.Buffer
+		return runWithFile(p, vars, &out, &errb), out.String(), errb.String()
+	}
+	// Alt komut --help yardım basmalı, hata vermemeli
+	for _, cmd := range []string{"list", "add", "done", "rm", "edit"} {
+		if code, out, _ := run(cmd, "--help"); code != 0 || !strings.Contains(out, "Kullanım") {
+			t.Fatalf("%s --help: %d %q", cmd, code, out[:min(40, len(out))])
+		}
+	}
+	// Değersiz -p hata vermeli, "-p" diye görev EKLENMEMELİ
+	if code, _, _ := run("add", "-p"); code != 2 {
+		t.Fatalf("bare -p code=%d", code)
+	}
+	if st := NewStore(p); len(st.Tasks) != 1 {
+		t.Fatalf("bare -p görev ekledi: %+v", st.Tasks)
+	}
+	// -p3 ve --priority=2 formları
+	if code, _, _ := run("add", "-p3", "acil"); code != 0 {
+		t.Fatal("-p3")
+	}
+	if code, _, _ := run("add", "--priority=2", "orta"); code != 0 {
+		t.Fatal("--priority=2")
+	}
+	st := NewStore(p)
+	if st.Tasks[1].Priority != 3 || st.Tasks[2].Priority != 2 {
+		t.Fatalf("öncelik formları: %+v", st.Tasks)
+	}
+}
+
+func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
+	argv := append([]string{"--file", path}, args...)
+	return run(argv, out, errb)
+}
