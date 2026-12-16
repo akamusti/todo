@@ -207,3 +207,18 @@ func TestEditRejectsEmptyText(t *testing.T) {
 		t.Fatalf("görev korunmalıydı: %+v", st.Tasks)
 	}
 }
+
+func TestEmptyFileFlagIsError(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	def := filepath.Join(dir, "default.json")
+	t.Setenv("TODO_FILE", def)
+	var out, errb bytes.Buffer
+	if code := Run([]string{"--file=", "list"}, &out, &errb); code != 2 {
+		t.Fatalf("--file= boş hata vermeliydi, code=%d out=%q", code, out.String())
+	}
+	if _, err := os.Stat(def); !os.IsNotExist(err) {
+		t.Fatal("varsayılan dosya oluşmamalıydı")
+	}
+}

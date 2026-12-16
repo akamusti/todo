@@ -33,6 +33,7 @@ type Strings struct {
 	SaveFailedFmt    string
 	ErrLockedFmt     string
 	ErrNoTasks       string
+	ErrFileEmpty     string
 
 	// App mesajları
 	MsgDone         string
@@ -175,6 +176,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	SaveFailedFmt:    "Kaydedilemedi: %v",
 	ErrLockedFmt:     "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
 	ErrNoTasks:       "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
+	ErrFileEmpty:     "Dosya yolu boş olamaz (--file=...).",
 
 	MsgDone:         "Tamamlandı ✓",
 	MsgReopened:     "Geri alındı",
@@ -331,6 +333,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	SaveFailedFmt:    "Could not save: %v",
 	ErrLockedFmt:     "todo is locked by another terminal (%v). Close it first.",
 	ErrNoTasks:       "No tasks yet; add one with 'todo add ...' first.",
+	ErrFileEmpty:     "File path must not be empty (--file=...).",
 
 	MsgDone:         "Completed ✓",
 	MsgReopened:     "Reopened",

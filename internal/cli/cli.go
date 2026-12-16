@@ -40,6 +40,10 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 		}
 		if eligible && strings.HasPrefix(a, "--file=") {
 			file = strings.TrimPrefix(a, "--file=")
+			if file == "" {
+				fmt.Fprintln(stderr, i18n.S.ErrFileEmpty)
+				return 2
+			}
 			afterCommand = false
 			continue
 		}
