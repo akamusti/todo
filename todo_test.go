@@ -223,6 +223,42 @@ func TestCLIRemoveDuplicateNumbers(t *testing.T) {
 	}
 }
 
+func TestCLIOddArgs(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}}
+	s.Save()
+	run := func(vars ...string) (int, string, string) {
+		var out, errb bytes.Buffer
+		return runWithFile(p, vars, &out, &errb), out.String(), errb.String()
+	}
+	// Alt komut --help yardım basmalı, hata vermemeli
+	for _, cmd := range []string{"list", "add", "done", "rm", "edit"} {
+		if code, out, _ := run(cmd, "--help"); code != 0 || !strings.Contains(out, "Kullanım") {
+			t.Fatalf("%s --help: %d %q", cmd, code, out[:min(40, len(out))])
+		}
+	}
+	// Değersiz -p hata vermeli, "-p" diye görev EKLENMEMELİ
+	if code, _, _ := run("add", "-p"); code != 2 {
+		t.Fatalf("bare -p code=%d", code)
+	}
+	if st := NewStore(p); len(st.Tasks) != 1 {
+		t.Fatalf("bare -p görev ekledi: %+v", st.Tasks)
+	}
+	// -p3 ve --priority=2 formları
+	if code, _, _ := run("add", "-p3", "acil"); code != 0 {
+		t.Fatal("-p3")
+	}
+	if code, _, _ := run("add", "--priority=2", "orta"); code != 0 {
+		t.Fatal("--priority=2")
+	}
+	st := NewStore(p)
+	if st.Tasks[1].Priority != 3 || st.Tasks[2].Priority != 2 {
+		t.Fatalf("öncelik formları: %+v", st.Tasks)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)

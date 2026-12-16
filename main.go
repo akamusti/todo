@@ -55,6 +55,12 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return runTUI(store)
 	}
 
+	// Alt komut yardımı: todo list --help / todo add --help / todo done --help ...
+	if len(args) >= 2 && (args[1] == "--help" || args[1] == "-h") {
+		fmt.Fprint(stdout, usage)
+		return 0
+	}
+
 	switch args[0] {
 	case "--help", "-h", "help":
 		fmt.Fprint(stdout, usage)
@@ -89,16 +95,35 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		prio := 0
 		var words []string
 		for i := 0; i < len(rest); i++ {
-			if (rest[i] == "-p" || rest[i] == "--priority") && i+1 < len(rest) {
-				v, err := strconv.Atoi(rest[i+1])
+			a := rest[i]
+			parsePrio := func(s string) bool {
+				v, err := strconv.Atoi(s)
 				if err != nil || v < 0 || v > 3 {
 					fmt.Fprintln(stderr, "Öncelik 0-3 arası olmalı: -p 1|2|3")
-					return 2
+					return false
 				}
 				prio = v
+				return true
+			}
+			if a == "-p" || a == "--priority" {
+				if i+1 >= len(rest) {
+					fmt.Fprintln(stderr, "Öncelik gerekli: -p 1|2|3")
+					return 2
+				}
+				if !parsePrio(rest[i+1]) {
+					return 2
+				}
 				i++
+			} else if strings.HasPrefix(a, "--priority=") {
+				if !parsePrio(strings.TrimPrefix(a, "--priority=")) {
+					return 2
+				}
+			} else if strings.HasPrefix(a, "-p") && len(a) > 2 {
+				if !parsePrio(a[2:]) {
+					return 2
+				}
 			} else {
-				words = append(words, rest[i])
+				words = append(words, a)
 			}
 		}
 		if len(words) == 0 {
