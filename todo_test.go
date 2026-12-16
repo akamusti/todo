@@ -206,6 +206,23 @@ func TestCLI(t *testing.T) {
 	}
 }
 
+func TestCLIRemoveDuplicateNumbers(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "bir"}, {Text: "iki"}, {Text: "üç"}}
+	s.Save()
+	var out, errb bytes.Buffer
+	code := runWithFile(p, []string{"rm", "1", "1"}, &out, &errb)
+	if code != 0 {
+		t.Fatalf("code %d err %q", code, errb.String())
+	}
+	st := NewStore(p)
+	if len(st.Tasks) != 2 || st.Tasks[0].Text != "iki" || st.Tasks[1].Text != "üç" {
+		t.Fatalf("rm 1 1 yanlış sildi: %+v", st.Tasks)
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)

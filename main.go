@@ -230,7 +230,20 @@ func checkNums(store *Store, nums []int, stderr io.Writer) bool {
 	return true
 }
 
+func dedupe(nums []int) []int {
+	seen := map[int]bool{}
+	var out []int
+	for _, n := range nums {
+		if !seen[n] {
+			seen[n] = true
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int {
+	nums = dedupe(nums)
 	if !checkNums(store, nums, stderr) {
 		return 2
 	}
@@ -248,6 +261,7 @@ func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int 
 }
 
 func cliRemove(store *Store, nums []int, out, stderr io.Writer) int {
+	nums = dedupe(nums) // aynı numara iki kez silinirse yanlış görev uçar
 	if !checkNums(store, nums, stderr) {
 		return 2
 	}
