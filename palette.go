@@ -1,7 +1,7 @@
 package main
 
 import (
-	"strconv"
+	"fmt"
 	"strings"
 )
 
@@ -14,22 +14,23 @@ type PaletteAction struct {
 
 func allPaletteActions() []PaletteAction {
 	return []PaletteAction{
-		{"Yeni görev ekle", "i", "add"},
-		{"Görevi düzenle", "e", "edit"},
-		{"Tamamla / geri al", "Space", "toggle"},
-		{"Görevi sil…", "dd", "delete"},
-		{"Önceliği değiştir", "p", "priority"},
-		{"Filtre: Tümü", "Tab", "filter0"},
-		{"Filtre: Aktif", "Tab", "filter1"},
-		{"Filtre: Bitti", "Tab", "filter2"},
-		{"En üste git", "gg", "top"},
-		{"En alta git", "G", "bottom"},
-		{"Ara", "/", "search"},
-		{"Yardım", "?", "help"},
-		{"Which-key kısayolları", "w", "whichkey"},
-		{"Bitmişleri temizle", "", "clear"},
-		{"Başlangıç ekranı (dashboard)", "", "dashboard"},
-		{"Çıkış", "q", "quit"},
+		{S.PALAdd, "i", "add"},
+		{S.PALEdit, "e", "edit"},
+		{S.PALToggle, "Space", "toggle"},
+		{S.PALDelete, "dd", "delete"},
+		{S.PALPriority, "p", "priority"},
+		{S.PALFilterPre + S.Modes[0], "Tab", "filter0"},
+		{S.PALFilterPre + S.Modes[1], "Tab", "filter1"},
+		{S.PALFilterPre + S.Modes[2], "Tab", "filter2"},
+		{S.PALTop, "gg", "top"},
+		{S.PALBottom, "G", "bottom"},
+		{S.PALSearch, "/", "search"},
+		{S.PALHelp, "?", "help"},
+		{S.PALWhichKey, "w", "whichkey"},
+		{S.PALClear, "", "clear"},
+		{S.PALDashboard, "", "dashboard"},
+		{S.PALSettings, ",", "settings"},
+		{S.PALQuit, "q", "quit"},
 	}
 }
 
@@ -104,7 +105,7 @@ func (a *App) HandlePaletteKey(k Key) {
 }
 
 func (a *App) ExecutePalette(id string) {
-	if id != "help" && id != "whichkey" {
+	if id != "help" && id != "whichkey" && id != "settings" {
 		a.Dashboard = id == "dashboard"
 	}
 	switch id {
@@ -128,7 +129,7 @@ func (a *App) ExecutePalette(id string) {
 	case "filter0", "filter1", "filter2":
 		a.FilterMode = int(id[len(id)-1] - '0')
 		a.Cursor, a.Offset = 0, 0
-		a.Say([]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler"}[a.FilterMode])
+		a.Say(S.FilterMsgs[a.FilterMode])
 	case "top":
 		a.Cursor = 0
 	case "bottom":
@@ -156,7 +157,9 @@ func (a *App) ExecutePalette(id string) {
 			return
 		}
 		a.ClampCursor()
-		a.Say(strconv.Itoa(n) + " bitmiş görev temizlendi")
+		a.Say(fmt.Sprintf(S.ClearedFmt, n))
+	case "settings":
+		a.OpenSettings()
 	case "quit":
 		a.Quit = true
 	}

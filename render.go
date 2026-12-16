@@ -63,27 +63,6 @@ func counts(app *App) (total, active, done int) {
 	return total, total - done, done
 }
 
-var helpLines = []string{
-	"j / ↓ ,  k / ↑            aşağı / yukarı",
-	"gg ,  G / $               en üst / en alt",
-	"H  M  L                   üst / orta / alt",
-	"Ctrl-D / Ctrl-U           yarım sayfa",
-	"5j , 12k                  sayı ile tekrarla",
-	"Space / x / l             tamamla / geri al",
-	"i / o ,  O                altına / üstüne ekle",
-	"e / Enter                 düzenle",
-	"dd                        sil (onay popup'ı çıkar)",
-	"u                         geri al",
-	"p                         öncelik: yok ↓ * !",
-	"J / K                     görevi aşağı / yukarı taşı",
-	"Tab / h                   filtre değiştir",
-	"/ , n / N , Esc           ara, sonraki/önceki, temizle",
-	":  veya  Ctrl-P           komut paleti",
-	"w                         which-key popup'ı",
-	"?                         bu yardım",
-	"q / Ctrl-C                çıkış",
-}
-
 // render: dashboard / editör / küçük terminal ayrımı
 func render(app *App, w, h int) string {
 	if w < 72 || h < 18 || (app.Dashboard && h < 24) {
@@ -110,6 +89,9 @@ func render(app *App, w, h int) string {
 	}
 	if app.ConfirmDelete {
 		drawConfirmFloat(c, app, w, h)
+	}
+	if app.ShowSettings {
+		drawSettingsFloat(c, app, w, h)
 	}
 	if app.ShowWhichKey {
 		drawWhichKey(c, w, h)
@@ -164,7 +146,7 @@ func drawTabline(c *canvas, app *App, w int) {
 	cnt := []int{total, active, done}
 	icons := []string{"●", "○", "✓"}
 	x := 0
-	for i, name := range ModeNames {
+	for i, name := range S.Modes {
 		label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
 		if i == app.FilterMode {
 			c.put(0, x, th.TabBg+th.Blue+stBold+padRight(label, dispLen(label)+2)+stReset)
@@ -174,19 +156,19 @@ func drawTabline(c *canvas, app *App, w int) {
 		x += dispLen(label) + 2
 	}
 	// Sağ taraf: yeni buffer ipucu
-	hint := "+ yeni (i) "
+	hint := S.NewHint
 	c.put(0, w-dispLen(hint)-1, th.Muted+hint+stReset)
 }
 
 func drawWinbar(c *canvas, app *App, w int) {
 	// Sol: sidebar başlığı · Sağ: ana pencere başlığı (winbar)
-	c.put(1, 1, th.Cyan+stBold+"Tasks"+stReset)
-	c.put(1, sideW+2, th.Green+stBold+"✓ Tasks"+stReset)
+	c.put(1, 1, th.Cyan+stBold+S.TasksTitle+stReset)
+	c.put(1, sideW+2, th.Green+stBold+"✓ "+S.TasksTitle+stReset)
 	file := "  todos.json"
 	if app.Query != "" {
 		file += "  /" + app.Query
 	}
-	c.put(1, sideW+2+dispLen("✓ Tasks"), th.Muted+disp(file, w-sideW-12)+stReset)
+	c.put(1, sideW+2+dispLen("✓ "+S.TasksTitle), th.Muted+disp(file, w-sideW-12)+stReset)
 	c.put(1, sideW+1, " "+stReset)
 }
 
@@ -199,8 +181,8 @@ func drawSidebar(c *canvas, app *App, cmdY int) {
 		c.put(row, 1, th.Muted+stBold+s+stReset)
 		row++
 	}
-	section("FİLTRE")
-	for i, name := range ModeNames {
+	section(S.SectionFilter)
+	for i, name := range S.Modes {
 		line := fmt.Sprintf(" %s %s", icons[i], name)
 		cs := fmt.Sprintf("%d", cnt[i])
 		full := padRight(line, sideW-1-dispLen(cs)) + cs
@@ -212,7 +194,7 @@ func drawSidebar(c *canvas, app *App, cmdY int) {
 		row++
 	}
 	row++
-	section("İLERLEME")
+	section(S.SectionProgress)
 	barMax := sideW - 8
 	filled, pct := 0, 0
 	if total > 0 {
@@ -221,19 +203,19 @@ func drawSidebar(c *canvas, app *App, cmdY int) {
 	}
 	c.put(row, 1, th.Green+repeat("▓", filled)+th.Border+repeat("░", barMax-filled)+stReset+" "+th.Fg+fmt.Sprintf("%d%%", pct)+stReset)
 	row += 2
-	section("ÖNCELİK")
-	c.put(row, 1, th.Red+stBold+" ! "+stReset+th.Fg+"yüksek"+stReset)
+	section(S.SectionPriority)
+	c.put(row, 1, th.Red+stBold+" ! "+stReset+th.Fg+S.PrioHigh+stReset)
 	row++
-	c.put(row, 1, th.Yellow+stBold+" * "+stReset+th.Fg+"orta"+stReset)
+	c.put(row, 1, th.Yellow+stBold+" * "+stReset+th.Fg+S.PrioMedium+stReset)
 	row++
-	c.put(row, 1, th.Blue+stBold+" ↓ "+stReset+th.Fg+"düşük"+stReset)
+	c.put(row, 1, th.Blue+stBold+" ↓ "+stReset+th.Fg+S.PrioLow+stReset)
 	row += 2
-	section("İSTATİSTİK")
-	c.put(row, 1, th.Muted+" toplam  "+stReset+th.Fg+fmt.Sprintf("%d", total)+stReset)
+	section(S.SectionStats)
+	c.put(row, 1, th.Muted+" "+S.StatTotal+"  "+stReset+th.Fg+fmt.Sprintf("%d", total)+stReset)
 	row++
-	c.put(row, 1, th.Muted+" aktif   "+stReset+th.Fg+fmt.Sprintf("%d", active)+stReset)
+	c.put(row, 1, th.Muted+" "+S.StatActive+"   "+stReset+th.Fg+fmt.Sprintf("%d", active)+stReset)
 	row++
-	c.put(row, 1, th.Muted+" biten   "+stReset+th.Fg+fmt.Sprintf("%d", done)+stReset)
+	c.put(row, 1, th.Muted+" "+S.StatDone+"   "+stReset+th.Fg+fmt.Sprintf("%d", done)+stReset)
 	row += 2
 	if app.Query != "" {
 		c.put(row, 1, th.Magenta+"/ "+disp(app.Query, sideW-4)+stReset)
@@ -241,8 +223,8 @@ func drawSidebar(c *canvas, app *App, cmdY int) {
 	// Sidebar altı ipuçları
 	footY := cmdY - 2
 	if footY > row+1 {
-		c.put(footY, 1, th.Muted+": palet · w tuşlar"+stReset)
-		c.put(footY+1, 1, th.Muted+"? yardım · q çıkış"+stReset)
+		c.put(footY, 1, th.Muted+S.SidebarFoot1+stReset)
+		c.put(footY+1, 1, th.Muted+S.SidebarFoot2+stReset)
 	}
 }
 
@@ -250,11 +232,11 @@ func drawTaskList(c *canvas, app *App, w, top, cmdY int, vis []visItem, page int
 	mainX := sideW + 1
 	mainW := w - mainX
 	if len(vis) == 0 {
-		empty := "○  Henüz görev yok"
-		hint := "i / o ile ilk görevi ekle"
+		empty := S.EmptyNone
+		hint := S.EmptyHintAdd
 		if len(app.Store.Tasks) > 0 {
-			empty = "∅  Bu filtrede görev yok"
-			hint = "Tab ile filtreyi değiştir"
+			empty = S.EmptyFilter
+			hint = S.EmptyHintTab
 		}
 		cx := mainX + (mainW-dispLen(empty))/2
 		c.put(top+2, cx, th.Muted+stBold+empty+stReset)
@@ -346,10 +328,10 @@ func drawDashboard(c *canvas, app *App, w, h int) {
 		c.put(y+i, x, col+stBold+line+stReset)
 	}
 	y += len(logoLines) + 1
-	sub := "Neovim tarzı terminal görev yöneticisi"
+	sub := S.DashSubtitle
 	c.put(y, (w-dispLen(sub))/2, th.Muted+sub+stReset)
 	y += 2
-	stats := fmt.Sprintf("✓ %d aktif   ■ %d bitti   ● %d toplam", active, done, total)
+	stats := fmt.Sprintf(S.DashStatsFmt, active, done, total)
 	c.put(y, (w-dispLen(stats))/2, th.Fg+stats+stReset)
 	y += 2
 	// İlerleme çubuğu (merkezli)
@@ -377,7 +359,7 @@ func drawDashboard(c *canvas, app *App, w, h int) {
 		}
 	}
 	y += len(items) + 2
-	foot := "j/k ile seç · Enter aç · : palet · w tuşlar · q çıkış"
+	foot := S.DashFoot
 	c.put(y, (w-dispLen(foot))/2, th.Muted+foot+stReset)
 }
 
@@ -391,7 +373,7 @@ func drawCmdline(c *canvas, app *App, w, h int) {
 	} else if app.Count != "" || app.Pending != "" {
 		text = app.Count + app.Pending
 	} else if !app.Dashboard {
-		text = "j/k hareket · Space tamamla · i ekle · : palet · ? yardım"
+		text = S.CmdlineHint
 	}
 	if text != "" {
 		c.put(y, 1, th.Fg+disp(text, w-10)+stReset)
@@ -430,7 +412,7 @@ func drawStatusline(c *canvas, app *App, y, w int, vis []visItem) {
 	if len(vis) > 0 {
 		pct = 100 * (app.Cursor + 1) / len(vis)
 	}
-	right := fmt.Sprintf("%s  %d%%  Ln %d  %s  UTF-8 ", ModeNames[app.FilterMode], pct, app.Cursor+1, time.Now().Format("15:04"))
+	right := fmt.Sprintf("%s  %d%%  Ln %d  %s  UTF-8 ", S.Modes[app.FilterMode], pct, app.Cursor+1, time.Now().Format("15:04"))
 	c.put(y, w-dispLen(right)-1, th.Muted+right+stReset)
 }
 
@@ -440,7 +422,7 @@ func renderClassic(app *App, w, h int) string {
 	b := &c.b
 	b.WriteString("\033[H\033[2J")
 	if h < 8 || w < 24 {
-		b.WriteString(th.Muted + "Terminal çok küçük" + stReset)
+		b.WriteString(th.Muted + S.TooSmall + stReset)
 		return b.String()
 	}
 	boxW := 80
@@ -469,10 +451,10 @@ func renderClassic(app *App, w, h int) string {
 	put(boxY+boxH-1, boxX, th.Border+"╰"+repeat("─", innerW)+"╯"+stReset)
 	total, active, done := counts(app)
 	put(boxY+1, boxX+1, th.Blue+stBold+" ◈ TODO"+stReset)
-	cs := fmt.Sprintf(" %d aktif · %d bitti ", active, done)
+	cs := fmt.Sprintf(S.ClassicCountsFmt, active, done)
 	put(boxY+1, boxX+boxW-1-dispLen(cs), th.Muted+cs+stReset)
 	var tabs strings.Builder
-	for i, name := range ModeNames {
+	for i, name := range S.Modes {
 		if i == app.FilterMode {
 			tabs.WriteString(" [" + name + "] ")
 		} else {
@@ -497,7 +479,7 @@ func renderClassic(app *App, w, h int) string {
 	if app.Dashboard {
 		// Küçük terminalde de dashboard menüsü görünür olsun
 		// (Ctrl++ ile küçülen pencerede j/k görünmez menüyü kaydırmasın).
-		put(listY0, boxX+3, th.Muted+fmt.Sprintf("%d aktif · %d bitti · %d toplam", active, done, total)+stReset)
+		put(listY0, boxX+3, th.Muted+fmt.Sprintf(S.DashStatsFmt, active, done, total)+stReset)
 		for i, it := range DashboardItems() {
 			yy := listY0 + 2 + i
 			if yy >= boxY+boxH-2 {
@@ -510,7 +492,7 @@ func renderClassic(app *App, w, h int) string {
 			}
 		}
 	} else if len(vis) == 0 {
-		put(listY0+1, boxX+3, th.Muted+"○  Henüz görev yok — i/o ile ekle"+stReset)
+		put(listY0+1, boxX+3, th.Muted+S.ClassicEmpty+stReset)
 	} else {
 		for r := 0; r < page; r++ {
 			pos := app.Offset + r
@@ -546,7 +528,7 @@ func renderClassic(app *App, w, h int) string {
 	} else {
 		b.WriteString("\033[?25l")
 		put(statusY, boxX+2, th.Muted+disp(app.Message, innerW-6)+stReset)
-		put(boxY+boxH, boxX+1, th.Muted+disp("j/k · gg/G · Space ✓ · i ekle · : palet · ? yardım · q çıkış", boxW)+stReset)
+		put(boxY+boxH, boxX+1, th.Muted+disp(S.ClassicFoot, boxW)+stReset)
 	}
 	if floatsOK {
 		if app.InputMode == "add" || app.InputMode == "edit" {
@@ -556,6 +538,9 @@ func renderClassic(app *App, w, h int) string {
 		}
 		if app.ConfirmDelete {
 			drawConfirmFloat(c, app, w, h)
+		}
+		if app.ShowSettings {
+			drawSettingsFloat(c, app, w, h)
 		}
 		if app.ShowWhichKey {
 			drawWhichKey(c, w, h)

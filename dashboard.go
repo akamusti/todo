@@ -9,13 +9,14 @@ type DashItem struct {
 
 func DashboardItems() []DashItem {
 	return []DashItem{
-		{"Görevleri aç", "Enter", "open"},
-		{"Yeni görev ekle", "i", "add"},
-		{"Komut paleti", ":", "palette"},
-		{"Ara", "/", "search"},
-		{"Which-key kısayolları", "w", "whichkey"},
-		{"Yardım", "?", "help"},
-		{"Çıkış", "q", "quit"},
+		{S.DashOpen, "Enter", "open"},
+		{S.DashAdd, "i", "add"},
+		{S.DashPalette, ":", "palette"},
+		{S.DashSearch, "/", "search"},
+		{S.DashWhichKey, "w", "whichkey"},
+		{S.DashHelp, "?", "help"},
+		{S.DashSettings, ",", "settings"},
+		{S.DashQuit, "q", "quit"},
 	}
 }
 
@@ -33,6 +34,8 @@ func (a *App) ExecuteDashboard(id string) {
 		a.StartInput("search", a.Query)
 	case "whichkey":
 		a.ShowWhichKey = true
+	case "settings":
+		a.ShowSettings = true
 	case "help":
 		a.ShowHelp = true
 	case "quit":
@@ -71,6 +74,8 @@ func (a *App) HandleDashboardKey(k Key) {
 		a.OpenPalette()
 	case k.Type == KeyRune && k.Rune == '/':
 		a.ExecuteDashboard("search")
+	case k.Type == KeyRune && k.Rune == ',':
+		a.ShowSettings = true
 	case k.Type == KeyRune && k.Rune == 'g':
 		a.DashIndex = 0
 	case k.Type == KeyRune && k.Rune == 'G':

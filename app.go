@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -40,8 +41,6 @@ type Key struct {
 	Rune rune
 }
 
-var ModeNames = []string{"Tümü", "Aktif", "Bitti"}
-
 type App struct {
 	Store              *Store
 	Cursor             int // görünen listedeki index
@@ -59,6 +58,8 @@ type App struct {
 	Message            string
 	ShowHelp           bool
 	ShowWhichKey       bool
+	ShowSettings       bool
+	SettingsIndex      int
 	ConfirmDelete      bool
 	PendingDeleteCount int
 	PaletteOpen        bool
@@ -111,7 +112,7 @@ func (a *App) Say(msg string) { a.Message = msg }
 // saveOK kaydeder; hata olursa kullanıcıya mesaj basar ve false döner.
 func (a *App) saveOK() bool {
 	if err := a.Store.Save(); err != nil {
-		a.Say("Kaydedilemedi: " + err.Error())
+		a.Say(fmt.Sprintf(S.SaveFailedFmt, err))
 		return false
 	}
 	return true
@@ -145,9 +146,9 @@ func (a *App) ToggleCurrent() {
 		return
 	}
 	if cur.Task.Done {
-		a.Say("Tamamlandı ✓")
+		a.Say(S.MsgDone)
 	} else {
-		a.Say("Geri alındı")
+		a.Say(S.MsgReopened)
 	}
 }
 
@@ -169,7 +170,7 @@ func (a *App) deleteCurrentLocked() {
 		return
 	}
 	a.ClampCursor()
-	a.Say("Silindi: " + text + "  (u = geri al)")
+	a.Say(fmt.Sprintf(S.MsgDeletedFmt, text))
 }
 
 func (a *App) MoveTask(delta int) {
@@ -214,12 +215,12 @@ func (a *App) CyclePriority() {
 	if !a.saveOK() {
 		return
 	}
-	a.Say("Öncelik: " + PriorityNames[cur.Task.Priority])
+	a.Say(fmt.Sprintf(S.MsgPriorityFmt, S.PriorityNames[cur.Task.Priority]))
 }
 
 func (a *App) Undo() {
 	if len(a.UndoStack) == 0 {
-		a.Say("Geri alınacak işlem yok")
+		a.Say(S.MsgNoUndo)
 		return
 	}
 	a.Store.Tasks = a.UndoStack[len(a.UndoStack)-1]
@@ -228,13 +229,13 @@ func (a *App) Undo() {
 		return
 	}
 	a.ClampCursor()
-	a.Say("Geri alındı (u)")
+	a.Say(S.MsgUndo)
 }
 
 func (a *App) CycleFilter() {
 	a.FilterMode = (a.FilterMode + 1) % 3
 	a.Cursor, a.Offset = 0, 0
-	a.Say([]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler"}[a.FilterMode])
+	a.Say(S.FilterMsgs[a.FilterMode])
 }
 
 func (a *App) StartInput(mode, initial string) {
@@ -261,12 +262,12 @@ func (a *App) SubmitInput() {
 		if text != "" {
 			a.Query = text
 			a.Cursor = 0
-			a.Say("Arama: /" + text + "  (Esc ile temizle)")
+			a.Say(fmt.Sprintf(S.MsgSearchFmt, text))
 		}
 		return
 	}
 	if text == "" {
-		a.Say("Boş görev eklenmedi")
+		a.Say(S.MsgEmptyTask)
 		return
 	}
 	if mode == "add" {
@@ -302,7 +303,7 @@ func (a *App) SubmitInput() {
 				a.Cursor = pos
 			}
 		}
-		a.Say("Eklendi")
+		a.Say(S.MsgAdded)
 	} else if mode == "edit" {
 		if cur, ok := a.Current(); ok {
 			a.Snapshot()
@@ -310,7 +311,7 @@ func (a *App) SubmitInput() {
 			if !a.saveOK() {
 				return
 			}
-			a.Say("Güncellendi")
+			a.Say(S.MsgUpdated)
 		}
 	}
 }
@@ -387,6 +388,10 @@ func (a *App) HandleKey(k Key) {
 		a.ShowHelp = false
 		return
 	}
+	if a.ShowSettings {
+		a.HandleSettingsKey(k)
+		return
+	}
 	if a.PaletteOpen {
 		a.HandlePaletteKey(k)
 		return
@@ -406,7 +411,7 @@ func (a *App) HandleKey(k Key) {
 		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
 			a.ConfirmDelete = false
 			a.PendingDeleteCount = 0
-			a.Say("Silme iptal edildi")
+			a.Say(S.MsgDeleteCancel)
 		}
 		return
 	}
@@ -574,6 +579,9 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == 'w':
 		a.TakeCount()
 		a.ShowWhichKey = true
+	case k.Type == KeyRune && r == ',':
+		a.TakeCount()
+		a.OpenSettings()
 	case k.Type == KeyEsc:
 		a.Query = ""
 		a.Count = ""

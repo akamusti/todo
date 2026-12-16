@@ -13,24 +13,11 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-const usage = `todo — Neovim tarzı terminal todo listesi
-
-Kullanım:
-  todo                          arayüzü aç
-  todo add [-p 0-3] METİN...    görev ekle (p: 1 düşük · 2 orta · 3 yüksek)
-  todo list [all|active|done]   görevleri listele
-  todo done NO...               görevi/leri bitir
-  todo undone NO...             bitmişi geri al
-  todo edit NO METİN...         görevi düzenle
-  todo rm NO...                 görevi/leri sil
-  todo clear-done               bitmişlerin hepsini temizle
-  todo --help                   bu yardım
-
-Numaralar 'todo list' çıktısındaki sıradır.
-Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değişir)
-`
-
 func run(argv []string, stdout, stderr io.Writer) int {
+	cfg = LoadConfig()
+	SetLang(cfg.Lang)
+	SetTheme(cfg.Theme)
+
 	// --file'ı argümanların her yerinden ayıkla (todo --file X add y / todo add y --file X)
 	file := ""
 	var args []string
@@ -57,13 +44,13 @@ func run(argv []string, stdout, stderr io.Writer) int {
 
 	// Alt komut yardımı: todo list --help / todo add --help / todo done --help ...
 	if len(args) >= 2 && (args[1] == "--help" || args[1] == "-h") {
-		fmt.Fprint(stdout, usage)
+		fmt.Fprint(stdout, usageText())
 		return 0
 	}
 
 	switch args[0] {
 	case "--help", "-h", "help":
-		fmt.Fprint(stdout, usage)
+		fmt.Fprint(stdout, usageText())
 		return 0
 	case "--list", "list", "ls":
 		mode := 0
@@ -77,7 +64,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 				mode = 2
 			case "all":
 			default:
-				fmt.Fprintf(stderr, "Bilinmeyen filtre: %s (all|active|done)\n", a)
+				fmt.Fprintf(stderr, S.UnknownFilterFmt+"\n", a)
 				return 2
 			}
 		}
@@ -85,7 +72,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return 0
 	case "--add":
 		if len(args) < 2 {
-			fmt.Fprintln(stderr, "Kullanım: todo add \"görev metni\"")
+			fmt.Fprintln(stderr, S.UsageAdd)
 			return 2
 		}
 		return cliAdd(store, strings.Join(args[1:], " "), 0, stdout, stderr)
@@ -98,7 +85,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			parsePrio := func(s string) bool {
 				v, err := strconv.Atoi(s)
 				if err != nil || v < 0 || v > 3 {
-					fmt.Fprintln(stderr, "Öncelik 0-3 arası olmalı: -p 1|2|3")
+					fmt.Fprintln(stderr, S.PriorityErr)
 					return false
 				}
 				prio = v
@@ -106,7 +93,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			}
 			if a == "-p" || a == "--priority" {
 				if i+1 >= len(rest) {
-					fmt.Fprintln(stderr, "Öncelik gerekli: -p 1|2|3")
+					fmt.Fprintln(stderr, S.PriorityNeeded)
 					return 2
 				}
 				if !parsePrio(rest[i+1]) {
@@ -126,7 +113,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			}
 		}
 		if len(words) == 0 {
-			fmt.Fprintln(stderr, "Kullanım: todo add \"görev metni\"")
+			fmt.Fprintln(stderr, S.UsageAdd)
 			return 2
 		}
 		return cliAdd(store, strings.Join(words, " "), prio, stdout, stderr)
@@ -144,12 +131,12 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		return cliRemove(store, nums, stdout, stderr)
 	case "edit":
 		if len(args) < 3 {
-			fmt.Fprintln(stderr, "Kullanım: todo edit NO \"yeni metin\"")
+			fmt.Fprintln(stderr, S.UsageEdit)
 			return 2
 		}
 		n, err := strconv.Atoi(args[1])
 		if err != nil {
-			fmt.Fprintf(stderr, "Geçersiz numara: %s\n", args[1])
+			fmt.Fprintf(stderr, S.InvalidNumFmt+"\n", args[1])
 			return 2
 		}
 		return cliEdit(store, n, strings.Join(args[2:], " "), stdout, stderr)
@@ -165,13 +152,13 @@ func run(argv []string, stdout, stderr io.Writer) int {
 		}
 		store.Tasks = keep
 		if err := store.Save(); err != nil {
-			fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+			fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
 			return 2
 		}
-		fmt.Fprintf(stdout, "%d bitmiş görev temizlendi.\n", n)
+		fmt.Fprintf(stdout, S.ClearedFmt+"\n", n)
 		return 0
 	default:
-		fmt.Fprintf(stderr, "Bilinmeyen komut: %s\n\n%s", args[0], usage)
+		fmt.Fprintf(stderr, S.UnknownCmdFmt+"\n\n%s", args[0], usageText())
 		return 2
 	}
 }
@@ -186,7 +173,7 @@ func isTTY(w io.Writer) bool {
 
 func cliList(store *Store, mode int, out io.Writer) {
 	if len(store.Tasks) == 0 {
-		fmt.Fprintln(out, "Görev yok. Eklemek için:  todo add \"ilk görev\"")
+		fmt.Fprintln(out, S.NoTasks)
 		return
 	}
 	width := len(strconv.Itoa(len(store.Tasks)))
@@ -208,7 +195,7 @@ func cliList(store *Store, mode int, out io.Writer) {
 		fmt.Fprintln(out, strings.TrimRight(line, " "))
 	}
 	if shown == 0 {
-		fmt.Fprintln(out, "Bu filtrede görev yok.")
+		fmt.Fprintln(out, S.ListEmptyFilter)
 	}
 }
 
@@ -221,23 +208,23 @@ func cliAdd(store *Store, text string, prio int, out, stderr io.Writer) int {
 	}
 	store.Tasks = append(store.Tasks, Task{Text: text, Priority: prio, Created: nowStr()})
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
 		return 2
 	}
-	fmt.Fprintf(out, "Eklendi [%d]: %s\n", len(store.Tasks), text)
+	fmt.Fprintf(out, S.AddedFmt+"\n", len(store.Tasks), text)
 	return 0
 }
 
 func parseNums(args []string, stderr io.Writer) ([]int, bool) {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "Numara gerekli (bkz. todo list)")
+		fmt.Fprintln(stderr, S.NumRequired)
 		return nil, false
 	}
 	var nums []int
 	for _, a := range args {
 		n, err := strconv.Atoi(a)
 		if err != nil {
-			fmt.Fprintf(stderr, "Geçersiz numara: %s\n", a)
+			fmt.Fprintf(stderr, S.InvalidNumFmt+"\n", a)
 			return nil, false
 		}
 		nums = append(nums, n)
@@ -253,7 +240,7 @@ func checkNums(store *Store, nums []int, stderr io.Writer) bool {
 		}
 	}
 	if len(bad) > 0 {
-		fmt.Fprintf(stderr, "Hata: geçersiz numara: %s (1-%d arası olmalı, bkz. `todo list`)\n",
+		fmt.Fprintf(stderr, S.InvalidRangeFmt+"\n",
 			strings.Join(bad, ", "), len(store.Tasks))
 		return false
 	}
@@ -280,14 +267,14 @@ func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int 
 	for _, n := range nums {
 		t := &store.Tasks[n-1]
 		t.Done = done
-		verb := "Geri alındı"
+		verb := S.ReopenedVerb
 		if done {
-			verb = "Bitti"
+			verb = S.DoneVerb
 		}
 		fmt.Fprintf(out, "%s [%d]: %s\n", verb, n, t.Text)
 	}
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
 		return 2
 	}
 	return 0
@@ -310,10 +297,10 @@ func cliRemove(store *Store, nums []int, out, stderr io.Writer) int {
 	for _, n := range sorted {
 		t := store.Tasks[n-1]
 		store.Tasks = append(store.Tasks[:n-1], store.Tasks[n:]...)
-		fmt.Fprintf(out, "Silindi [%d]: %s\n", n, t.Text)
+		fmt.Fprintf(out, S.DeletedFmt+"\n", n, t.Text)
 	}
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
 		return 2
 	}
 	return 0
@@ -325,9 +312,9 @@ func cliEdit(store *Store, number int, text string, out, stderr io.Writer) int {
 	}
 	store.Tasks[number-1].Text = text
 	if err := store.Save(); err != nil {
-		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		fmt.Fprintf(stderr, S.SaveFailedFmt+"\n", err)
 		return 2
 	}
-	fmt.Fprintf(out, "Güncellendi [%d]: %s\n", number, text)
+	fmt.Fprintf(out, S.EditedFmt+"\n", number, text)
 	return 0
 }

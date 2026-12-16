@@ -1,0 +1,73 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+)
+
+// Kullanıcı ayarları: dil + tema. Dosya: ~/.config/todo-terminal/config.json
+// TODO_CONFIG_FILE ile yolu, TODO_LANG ile dili geçici olarak değiştirebilirsin.
+
+type Config struct {
+	Lang  string `json:"lang"`
+	Theme string `json:"theme"` // "night" | "day"
+}
+
+var cfg Config
+
+func ConfigPath() string {
+	if v := os.Getenv("TODO_CONFIG_FILE"); v != "" {
+		return expandHome(v)
+	}
+	base := os.Getenv("XDG_CONFIG_HOME")
+	if base == "" {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".config")
+	}
+	return filepath.Join(base, "todo-terminal", "config.json")
+}
+
+func LoadConfig() Config {
+	c := Config{Lang: "tr", Theme: "night"}
+	if data, err := os.ReadFile(ConfigPath()); err == nil {
+		var raw Config
+		if json.Unmarshal(data, &raw) == nil {
+			if raw.Lang == "en" || raw.Lang == "tr" {
+				c.Lang = raw.Lang
+			}
+			if raw.Theme == "day" || raw.Theme == "night" {
+				c.Theme = raw.Theme
+			}
+		}
+	}
+	if v := os.Getenv("TODO_LANG"); v == "en" || v == "tr" {
+		c.Lang = v
+	}
+	return c
+}
+
+func SaveConfig() error {
+	c := Config{Lang: curLang, Theme: cfg.Theme}
+	if c.Theme != "day" && c.Theme != "night" {
+		c.Theme = "night"
+	}
+	path := ConfigPath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	cfg = c
+	return nil
+}

@@ -111,18 +111,61 @@ func color256Theme() Theme {
 }
 
 var th Theme
+var themeTruecolor bool
 
-func init() {
-	ct := strings.ToLower(os.Getenv("COLORTERM"))
-	term := strings.ToLower(os.Getenv("TERM"))
-	if ct == "truecolor" || ct == "24bit" || strings.Contains(term, "kitty") ||
-		strings.Contains(term, "ghostty") || strings.Contains(term, "wezterm") {
+func applyNoColor() {
+	if os.Getenv("NO_COLOR") != "" {
+		th = Theme{Fg: "\033[37m", Muted: "\033[90m", Border: "\033[90m", Black: "\033[30m"}
+	}
+}
+
+func SetTheme(name string) {
+	if name == "day" {
+		if themeTruecolor {
+			th = dayTruecolorTheme()
+		} else {
+			th = day256Theme()
+		}
+	} else if themeTruecolor {
 		th = truecolorTheme()
 	} else {
 		th = color256Theme()
 	}
-	if os.Getenv("NO_COLOR") != "" {
-		th = Theme{Fg: "\033[37m", Muted: "\033[90m", Border: "\033[90m", Black: "\033[30m"}
+	applyNoColor()
+}
+
+func init() {
+	ct := strings.ToLower(os.Getenv("COLORTERM"))
+	term := strings.ToLower(os.Getenv("TERM"))
+	themeTruecolor = ct == "truecolor" || ct == "24bit" || strings.Contains(term, "kitty") ||
+		strings.Contains(term, "ghostty") || strings.Contains(term, "wezterm")
+	SetTheme("night")
+}
+
+func dayTruecolorTheme() Theme {
+	f := func(r, g, b uint8) string { return rgbEsc("38", r, g, b) }
+	bg := func(r, g, b uint8) string { return rgbEsc("48", r, g, b) }
+	return Theme{
+		BgDark: f(0xd6, 0xd8, 0xdf), Bg: f(0xe1, 0xe2, 0xe7), BgFloat: f(0xee, 0xef, 0xf4),
+		Tab: f(0xc9, 0xce, 0xde), Border: f(0xa1, 0xa6, 0xbb),
+		Fg: f(0x34, 0x3b, 0x58), Muted: f(0x79, 0x83, 0xa8),
+		Blue: f(0x2e, 0x7d, 0xe9), Cyan: f(0x00, 0x71, 0x97), Green: f(0x58, 0x75, 0x39),
+		Yellow: f(0x8c, 0x6c, 0x3e), Red: f(0xd0, 0x2e, 0x5e), Magenta: f(0x98, 0x54, 0xf1),
+		BgDarkBg: bg(0xd6, 0xd8, 0xdf), TabBg: bg(0xc9, 0xce, 0xde), FloatBg: bg(0xee, 0xef, 0xf4),
+		BlueBg: bg(0x2e, 0x7d, 0xe9), GreenBg: bg(0x58, 0x75, 0x39), YellowBg: bg(0xe0, 0xaf, 0x68),
+		RedBg: bg(0xd0, 0x2e, 0x5e), Black: f(0xff, 0xff, 0xff),
+	}
+}
+
+func day256Theme() Theme {
+	f := func(n int) string { return c256Esc("38", n) }
+	b := func(n int) string { return c256Esc("48", n) }
+	return Theme{
+		BgDark: f(253), Bg: f(255), BgFloat: f(231), Tab: f(145),
+		Border: f(247), Fg: f(238), Muted: f(103),
+		Blue: f(33), Cyan: f(31), Green: f(64), Yellow: f(137), Red: f(161), Magenta: f(97),
+		BgDarkBg: b(253), TabBg: b(145), FloatBg: b(231),
+		BlueBg: b(33), GreenBg: b(64), YellowBg: b(179), RedBg: b(161), Black: f(231),
 	}
 }
 

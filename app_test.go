@@ -309,3 +309,75 @@ func TestSaveErrorSurfacedInTUI(t *testing.T) {
 		t.Fatalf("kayıt hatası kullanıcıya gösterilmeliydi, mesaj=%q", a.Message)
 	}
 }
+
+func TestLanguageSwitch(t *testing.T) {
+	defer func() {
+		SetLang("tr")
+		SetTheme("night")
+		cfg = Config{Lang: "tr", Theme: "night"}
+	}()
+	SetLang("en")
+	if S.Modes[0] != "All" || S.SectionFilter != "FILTER" {
+		t.Fatalf("EN tablosu gelmedi: %+v", S.Modes)
+	}
+	found := false
+	for _, it := range DashboardItems() {
+		if it.Label == "Settings" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("dashboard'da Settings öğesi olmalı")
+	}
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	out := render(a, 110, 28)
+	if !strings.Contains(out, "FILTER") {
+		t.Fatal("EN render'da FILTER başlığı olmalı")
+	}
+}
+
+func TestSettingsTogglePersists(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("TODO_CONFIG_FILE", cfgPath)
+	defer func() {
+		SetLang("tr")
+		SetTheme("night")
+		cfg = Config{Lang: "tr", Theme: "night"}
+	}()
+	cfg = LoadConfig()
+	SetLang(cfg.Lang)
+	SetTheme(cfg.Theme)
+	nightBg := th.BgDarkBg
+
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR(',')) // ayarlar menüsü
+	if !a.ShowSettings {
+		t.Fatal("',' ayarları açmalı")
+	}
+	a.HandleKey(Key{Type: KeyEnter}) // dili EN yap
+	if curLang != "en" {
+		t.Fatalf("dil EN olmalıydı, %s", curLang)
+	}
+	data, err := os.ReadFile(cfgPath)
+	if err != nil || !strings.Contains(string(data), `"lang": "en"`) {
+		t.Fatalf("config yazılmalıydı: %q err=%v", data, err)
+	}
+	a.HandleKey(keyR('j'))           // tema satırına in
+	a.HandleKey(Key{Type: KeyEnter}) // Day teması
+	if cfg.Theme != "day" || th.BgDarkBg == nightBg {
+		t.Fatalf("tema Day olmalıydı: %s", cfg.Theme)
+	}
+	// Yeniden yükleme aynı değerleri vermeli
+	c2 := LoadConfig()
+	if c2.Lang != "en" || c2.Theme != "day" {
+		t.Fatalf("config reload: %+v", c2)
+	}
+	a.HandleKey(Key{Type: KeyEsc})
+	if a.ShowSettings {
+		t.Fatal("Esc ayarları kapatmalı")
+	}
+}

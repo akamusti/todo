@@ -10,7 +10,6 @@ import (
 
 // Priority: 0 yok, 1 düşük, 2 orta, 3 yüksek
 var Priorities = []string{"", "↓", "*", "!"}
-var PriorityNames = []string{"yok", "düşük", "orta", "yüksek"}
 
 type Task struct {
 	Text     string `json:"text"`
