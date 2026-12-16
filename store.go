@@ -71,36 +71,57 @@ func NewStore(path string) *Store {
 func (s *Store) Load() {
 	data, err := os.ReadFile(s.Path)
 	if err != nil {
-		s.Tasks = SeedTasks()
-		s.Save()
+		s.Tasks = []Task{}
+		if os.IsNotExist(err) {
+			// Dosya gerçekten yoksa örnek görevlerle başlat.
+			// Diğer okuma hatalarında dosyaya DOKUNMA (veri kaybı olurdu).
+			s.Tasks = SeedTasks()
+			_ = s.Save()
+		}
 		return
 	}
 	var raw []Task
 	if err := json.Unmarshal(data, &raw); err != nil {
-		s.Tasks = nil
+		s.Tasks = []Task{}
 		return
 	}
-	s.Tasks = nil
+	s.Tasks = []Task{}
 	for _, t := range raw {
 		if strings.TrimSpace(t.Text) != "" {
+			// Bozuk/elle yazılmış dosyalarda önceliği aralığa çek
+			// (aralık dışı değer Priorities[] erişiminde panic yapardı).
+			if t.Priority < 0 {
+				t.Priority = 0
+			}
+			if t.Priority > 3 {
+				t.Priority = 3
+			}
 			s.Tasks = append(s.Tasks, t)
 		}
 	}
 }
 
-func (s *Store) Save() {
+func (s *Store) Save() error {
 	if err := os.MkdirAll(filepath.Dir(s.Path), 0o755); err != nil {
-		return
+		return err
 	}
-	data, err := json.MarshalIndent(s.Tasks, "", "  ")
+	tasks := s.Tasks
+	if tasks == nil {
+		tasks = []Task{} // boş liste "[]" yazılsın, "null" değil
+	}
+	data, err := json.MarshalIndent(tasks, "", "  ")
 	if err != nil {
-		return
+		return err
 	}
 	tmp := s.Path + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
-		return
+		return err
 	}
-	_ = os.Rename(tmp, s.Path)
+	if err := os.Rename(tmp, s.Path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // visOf: mode 0=tümü, 1=aktif, 2=bitti → görünen görevler (gerçek indexleriyle)

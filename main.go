@@ -88,8 +88,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "Kullanım: todo add \"görev metni\"")
 			return 2
 		}
-		cliAdd(store, strings.Join(args[1:], " "), 0, stdout)
-		return 0
+		return cliAdd(store, strings.Join(args[1:], " "), 0, stdout, stderr)
 	case "add":
 		rest := args[1:]
 		prio := 0
@@ -130,8 +129,7 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "Kullanım: todo add \"görev metni\"")
 			return 2
 		}
-		cliAdd(store, strings.Join(words, " "), prio, stdout)
-		return 0
+		return cliAdd(store, strings.Join(words, " "), prio, stdout, stderr)
 	case "done", "undone":
 		nums, ok := parseNums(args[1:], stderr)
 		if !ok {
@@ -166,7 +164,10 @@ func run(argv []string, stdout, stderr io.Writer) int {
 			}
 		}
 		store.Tasks = keep
-		store.Save()
+		if err := store.Save(); err != nil {
+			fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+			return 2
+		}
 		fmt.Fprintf(stdout, "%d bitmiş görev temizlendi.\n", n)
 		return 0
 	default:
@@ -211,7 +212,7 @@ func cliList(store *Store, mode int, out io.Writer) {
 	}
 }
 
-func cliAdd(store *Store, text string, prio int, out io.Writer) {
+func cliAdd(store *Store, text string, prio int, out, stderr io.Writer) int {
 	if prio < 0 {
 		prio = 0
 	}
@@ -219,8 +220,12 @@ func cliAdd(store *Store, text string, prio int, out io.Writer) {
 		prio = 3
 	}
 	store.Tasks = append(store.Tasks, Task{Text: text, Priority: prio, Created: nowStr()})
-	store.Save()
+	if err := store.Save(); err != nil {
+		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		return 2
+	}
 	fmt.Fprintf(out, "Eklendi [%d]: %s\n", len(store.Tasks), text)
+	return 0
 }
 
 func parseNums(args []string, stderr io.Writer) ([]int, bool) {
@@ -281,7 +286,10 @@ func cliSetDone(store *Store, nums []int, done bool, out, stderr io.Writer) int 
 		}
 		fmt.Fprintf(out, "%s [%d]: %s\n", verb, n, t.Text)
 	}
-	store.Save()
+	if err := store.Save(); err != nil {
+		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		return 2
+	}
 	return 0
 }
 
@@ -304,7 +312,10 @@ func cliRemove(store *Store, nums []int, out, stderr io.Writer) int {
 		store.Tasks = append(store.Tasks[:n-1], store.Tasks[n:]...)
 		fmt.Fprintf(out, "Silindi [%d]: %s\n", n, t.Text)
 	}
-	store.Save()
+	if err := store.Save(); err != nil {
+		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		return 2
+	}
 	return 0
 }
 
@@ -313,7 +324,10 @@ func cliEdit(store *Store, number int, text string, out, stderr io.Writer) int {
 		return 2
 	}
 	store.Tasks[number-1].Text = text
-	store.Save()
+	if err := store.Save(); err != nil {
+		fmt.Fprintf(stderr, "Kaydedilemedi: %v\n", err)
+		return 2
+	}
 	fmt.Fprintf(out, "Güncellendi [%d]: %s\n", number, text)
 	return 0
 }
