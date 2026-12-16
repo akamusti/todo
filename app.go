@@ -130,6 +130,8 @@ func (a *App) HandleDashboardKey(k Key) {
 		}
 	case k.Type == KeyEnter:
 		a.ExecuteDashboard(items[a.DashIndex].ID)
+	case k.Type == KeyRune && k.Rune == 'e':
+		a.ExecuteDashboard("open")
 	case k.Type == KeyRune && k.Rune == 'i':
 		a.ExecuteDashboard("add")
 	case k.Type == KeyRune && k.Rune == 'q':

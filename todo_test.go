@@ -435,6 +435,15 @@ func TestAddUnderSearchClearsQuery(t *testing.T) {
 	}
 }
 
+func TestDashboardEOpensEditor(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.HandleKey(keyR('e'))
+	if a.Dashboard {
+		t.Fatal("e dashboard'dan editöre geçmeliydi")
+	}
+}
+
 func runWithFile(path string, args []string, out, errb *bytes.Buffer) int {
 	argv := append([]string{"--file", path}, args...)
 	return run(argv, out, errb)
