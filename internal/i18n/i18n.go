@@ -35,6 +35,7 @@ type Strings struct {
 	ErrNoTasks        string
 	ErrFileEmpty      string
 	ErrFilterConflict string
+	ErrExternalChange string
 
 	// App mesajları
 	MsgDone         string
@@ -179,6 +180,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	ErrNoTasks:        "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
 	ErrFileEmpty:      "Dosya yolu boş olamaz (--file=...).",
 	ErrFilterConflict: "Filtre birden çok kez verilemez: %s",
+	ErrExternalChange: "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
 
 	MsgDone:         "Tamamlandı ✓",
 	MsgReopened:     "Geri alındı",
@@ -337,6 +339,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	ErrNoTasks:        "No tasks yet; add one with 'todo add ...' first.",
 	ErrFileEmpty:      "File path must not be empty (--file=...).",
 	ErrFilterConflict: "Filter specified multiple times: %s",
+	ErrExternalChange: "file was changed by another program (data reloaded)",
 
 	MsgDone:         "Completed ✓",
 	MsgReopened:     "Reopened",

@@ -174,3 +174,35 @@ func TestSavePreservesSymlink(t *testing.T) {
 		t.Fatalf("hedef dosyaya yazılmalıydı: %s", data)
 	}
 }
+
+func TestExternalChangeDetectedOnSave(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := NewStore(p)
+	s.Tasks = []Task{{Text: "orijinal"}}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	// Dışarıdan değiştir
+	if err := os.WriteFile(p, []byte("[\n  {\n    \"text\": \"dışarıdan\",\n    \"done\": false,\n    \"priority\": 0,\n    \"created\": \"\"\n  }\n]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.Tasks = append(s.Tasks, Task{Text: "benim eklediğim"})
+	err := s.Save()
+	if err == nil {
+		t.Fatal("dış değişiklik algılanmalıydı")
+	}
+	// Diskteki (dış) içerik korunmalı, bellek de ona dönmeli
+	data, _ := os.ReadFile(p)
+	if !strings.Contains(string(data), "dışarıdan") || strings.Contains(string(data), "benim eklediğim") {
+		t.Fatalf("disk içeriği ezilmemeliydi: %s", data)
+	}
+	if len(s.Tasks) != 1 || s.Tasks[0].Text != "dışarıdan" {
+		t.Fatalf("bellek diskteki hâle dönmeliydi: %+v", s.Tasks)
+	}
+	// Artık normal kayıt çalışmalı (hash güncel)
+	s.Tasks = append(s.Tasks, Task{Text: "ikinci"})
+	if err := s.Save(); err != nil {
+		t.Fatalf("reload sonrası kayıt çalışmalıydı: %v", err)
+	}
+}

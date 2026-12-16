@@ -1,7 +1,10 @@
 package store
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"github.com/akamusti/todo/internal/i18n"
 	"os"
 	"path/filepath"
@@ -71,9 +74,10 @@ func expandHome(p string) string {
 }
 
 type Store struct {
-	Path     string
-	Tasks    []Task
-	lockFile *os.File
+	Path       string
+	Tasks      []Task
+	lockFile   *os.File
+	loadedHash []byte // son yüklediğimiz/kaydettiğimiz içeriğin hash'i (dış değişiklik algısı)
 }
 
 // Lock veri dosyası için özel (exclusive) kilit alır. Aynı anda ikinci
@@ -123,6 +127,13 @@ func (s *Store) Load() {
 		}
 		return
 	}
+	s.loadBytes(data)
+}
+
+// loadBytes ham JSON'u görevlere çevirir ve hash'i günceller.
+func (s *Store) loadBytes(data []byte) {
+	h := sha256.Sum256(data)
+	s.loadedHash = h[:]
 	var raw []Task
 	if err := json.Unmarshal(data, &raw); err != nil {
 		s.Tasks = []Task{}
@@ -151,6 +162,19 @@ func (s *Store) Load() {
 }
 
 func (s *Store) Save() error {
+	// Dış değişiklik kontrolü: dosya son yüklediğimizden beri değiştiyse
+	// üzerine yazma; disktekini yükleyip çakışmayı bildir.
+	if cur, err := os.ReadFile(s.Path); err == nil {
+		if s.loadedHash != nil {
+			h := sha256.Sum256(cur)
+			if !bytes.Equal(h[:], s.loadedHash) {
+				s.loadBytes(cur)
+				return fmt.Errorf("%s", i18n.S.ErrExternalChange)
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(s.Path), 0o755); err != nil {
 		return err
 	}
@@ -176,6 +200,8 @@ func (s *Store) Save() error {
 		_ = os.Remove(tmp)
 		return err
 	}
+	h := sha256.Sum256(append(data, '\n'))
+	s.loadedHash = h[:]
 	return nil
 }
 
