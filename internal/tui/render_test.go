@@ -155,3 +155,12 @@ func TestKeyReaderEscAlone(t *testing.T) {
 	}
 	_ = w.Close()
 }
+
+func TestWaitReadableGuardsBadFd(t *testing.T) {
+	if waitReadable(-1, 1) {
+		t.Error("-1 fd okunabilir sayılmamalı")
+	}
+	if waitReadable(5000, 1) {
+		t.Error("FD_SETSIZE üstü fd okunabilir sayılmamalı (panic de olmamalı)")
+	}
+}

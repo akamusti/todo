@@ -62,7 +62,7 @@ type keyReader struct {
 
 // waitReadable fd'ye ms süre bekleyerek veri gelip gelmediğini söyler.
 func waitReadable(fd int, ms int) bool {
-	if fd < 0 {
+	if fd < 0 || fd >= 1024 { // FD_SETSIZE: Bits[16] sınırı, aksi hâlde panic
 		return false
 	}
 	var rfds syscall.FdSet
