@@ -3,20 +3,27 @@
 Neovim tarzı klavye kısayollarına sahip, hafif ve temiz bir terminal todo uygulaması.
 **Go** ile yazıldı, dış bağımlılığı yoktur; kurulumdan sonra `todo` tek başına çalışan bir binary'dir.
 
+Arayüz, **LazyVim**'den ilhamla tasarlandı: `todo` yazınca önce dashboard açılış ekranı gelir,
+Enter'a basınca tam ekran editör (buffer sekmeleri, sol panel, statusline) açılır; her iş popup ile yapılır.
+
 ```text
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ ◈ TODO                                             3 aktif · 1 bitti        │
-│  [Tümü]   Aktif    Bitti                                                     │
-│  ▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 25%                                 │
-│                                                                              │
-│  [ ] * Neovim kısayollarını dene: j / k / gg / G                              │
-│  [ ] ↓ Space ile görevi tamamla                                               │
-│  [ ]   `?` tuşuyla tüm kısayolları gör                                        │
-│ [✓]   dd ile sil, u ile geri al                                               │
-│                                                                              │
-│                                                                             1/4 │
-╰──────────────────────────────────────────────────────────────────────────────╯
-j/k hareket · gg/G baş/son · Space ✓ · i ekle · e düzenle · dd sil · p öncelik · ? yardım · q çıkış
+   ████████╗ ██████╗ ██████╗  ██████╗
+   ╚══██╔══╝██╔══██╗██╔══██╗██╔═══╝
+      ██║   ██████╔╝██████╔╝██║
+      ██║   ██╔══██╗██╔══██╗██║
+      ██║   ██████╔╝██████╔╝╚██████╗
+      ╚═╝   ╚═════╝ ╚═════╝  ╚═════╝
+
+      Neovim tarzı terminal görev yöneticisi
+      ✓ 3 aktif   ■ 1 bitti   ● 4 toplam
+
+  › Görevleri aç                              Enter
+    Yeni görev ekle                               i
+    Komut paleti                                  :
+    Ara                                           /
+    Which-key kısayolları                         w
+    Yardım                                        ?
+    Çıkış                                         q
 ```
 
 ## Özellikler
@@ -25,7 +32,12 @@ j/k hareket · gg/G baş/son · Space ✓ · i ekle · e düzenle · dd sil · p
 - **Komut satırı:** `todo add`, `todo list`, `todo done`, `todo rm`…
 - **Öncelikler:** yok → `↓` düşük → `*` orta → `!` yüksek
 - **Filtreler:** Tümü / Aktif / Bitti
+- **LazyVim tarzı arayüz:** Tokyonight teması, dashboard açılış ekranı, sol panel (Neo-tree gibi),
+  buffer sekmeleri, lualine tarzı statusline
+- **Popup'lar:** Yeni görev/düzenleme, silme onayı, yardım, which-key ve Teleskop tarzı komut paleti (`:`)
+- **Bildirimler:** İşlem sonuçları sağ altta snacks-notifier tarzı bildirim olarak belirir
 - **Tek binary:** Python, Node vb. çalıştığı ortamda gerekmez. Veriler JSON olarak yerel dosyada saklanır.
+  Terminalin truecolor destekliyorsa 24-bit renk, yoksa 256-renk paleti kullanılır.
 
 ## Gereksinimler
 
@@ -156,9 +168,27 @@ $ todo done 1
 Bitti [1]: Neovim kısayollarını dene: j / k / gg / G
 ```
 
-## Arayüz (TUI) Kısayolları
+## Arayüz (TUI) — LazyVim Tarzı
 
-Arayüzdeyken fare gerekmez; her şey klavyeden yapılır:
+`todo` (`nvim` yazmış gibi) tam ekran bir editör açar:
+
+- **Dashboard:** Açılışta logo, görev istatistiği ve menü gelir. `j/k` ile seç, `Enter` ile aç.
+  `i` yeni görev, `:` komut paleti, `q` çıkış. Dashboard'a geri dönmek için paletten
+  **"Başlangıç ekranı (dashboard)"** komutunu seç.
+- **Buffer sekmeleri (üstte):** Filtreler `Tümü / Aktif / Bitti` sekmeleri olarak görünür; `Tab` ile değişir.
+- **Sol panel (Neo-tree tarzı):** Filtreler ve sayaçları, ilerleme çubuğu, öncelik açıklamaları, istatistikler.
+- **Winbar:** Açık dosyanın adı (`todos.json`) ve arama durumu üstte gösterilir.
+- **Statusline (altta, lualine tarzı):** Mod göstergesi (NORMAL mavi / INSERT yeşil / COMMAND sarı /
+  SEARCH sarı), dosya adı, filtre, yüzde, `Ln` satır numarası ve saat.
+- **Komut satırı:** Son mesaj / bekleyen tuşlar (`d`, `5j`…) statusline'ın üstünde yazılır.
+- **Popup pencereler (snacks tarzı):** Yeni görev/düzenleme ortada yüzen pencereyle sorulur;
+  silme onayı (`dd` → `[y] Evet / [n] Hayır`), yardım (`?`) ve arama da popup açar.
+- **Which-key (`w`):** Kısayolları gruplar hâlinde alt popup'ta gösterir (LazyVim'deki gibi).
+- **Komut paleti (`:` veya `Ctrl-P`, Telescope tarzı):** Yazarak komut ara, ok tuşları/`Ctrl-N`/`Ctrl-P`
+  ile gez, `Enter` ile çalıştır.
+- **Bildirimler:** "Eklendi", "Silindi" gibi mesajlar sağ altta küçük bildirim kutusu olarak belirir.
+
+Fare gerekmez; her şey klavyeden yapılır:
 
 | Tuş | İşlev |
 |---|---|
@@ -171,12 +201,14 @@ Arayüzdeyken fare gerekmez; her şey klavyeden yapılır:
 | `i`, `a`, `o` | Altına yeni görev |
 | `O` | Üstüne yeni görev |
 | `e` / `Enter` | Düzenle |
-| `dd` | Sil |
+| `dd` | Sil (onay popup'ı çıkar: `y` evet, `n`/`Esc` hayır) |
 | `u` | Geri al |
 | `p` | Öncelik değiştir: yok → `↓` → `*` → `!` |
 | `J` / `K` | Görevi aşağı / yukarı taşı |
 | `Tab` / `h` | Filtre: Tümü → Aktif → Bitti |
 | `/` | Ara (`n`/`N` sonraki/önceki sonuç, `Esc` temizle) |
+| `:` / `Ctrl-P` | Komut paleti (Telescope tarzı) |
+| `w` | Which-key popup'ı |
 | `?` | Yardım ekranı |
 | `q` / `Ctrl-C` | Çıkış |
 
@@ -244,7 +276,8 @@ Kaynak dosyalar:
 | `main.go` | Komut satırı (`add/list/done/rm…`), argüman çözümleme |
 | `store.go` | Görev modeli, JSON kayıt/okuma, veri yolu |
 | `app.go` | Arayüz durumu ve tuş işleme (kısayollar, filtre, undo…) |
-| `tui.go` | Terminal raw modu, tuş okuma, ekrana ANSI çizim |
+| `tui.go` | Terminal raw modu, tuş okuma, ekrana ANSI çizim (dashboard/editör/popup'lar) |
+| `theme.go` | Tokyonight teması (truecolor / 256-renk otomatik seçimi) |
 | `todo_test.go` | Birim testleri |
 
 Dış bağımlılık yoktur; her şey Go standart kütüphanesindedir (`go.mod` sadece modül adı bildirir).

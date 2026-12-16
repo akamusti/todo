@@ -31,6 +31,8 @@ const (
 	KeyCtrlA
 	KeyCtrlE
 	KeyCtrlK
+	KeyCtrlP
+	KeyCtrlN
 )
 
 type Key struct {
@@ -41,27 +43,111 @@ type Key struct {
 var ModeNames = []string{"Tümü", "Aktif", "Bitti"}
 
 type App struct {
-	Store       *Store
-	Cursor      int // görünen listedeki index
-	Offset      int
-	FilterMode  int
-	Query       string
-	Count       string // vim sayı öneki, örn "12j"
-	Pending     string // bekleyen tuş: "g" veya "d"
-	InputMode   string // "", "add", "edit", "search"
-	InputText   []rune
-	InputPos    int
-	AddBelowIdx int  // add modunda gerçek index (altına eklenecek görev); -1 = sona
-	AddAbove    bool // true ise AddBelowIdx'in ÜSTÜNE ekle
-	Message     string
-	ShowHelp    bool
-	UndoStack   [][]Task
-	Quit        bool
-	TermHeight  int // sayfa hesabı için (0 ise 24 sayılır)
+	Store              *Store
+	Cursor             int // görünen listedeki index
+	Offset             int
+	FilterMode         int
+	Query              string
+	Count              string // vim sayı öneki, örn "12j"
+	Pending            string // bekleyen tuş: "g" veya "d"
+	InputMode          string // "", "add", "edit", "search"
+	InputText          []rune
+	InputPos           int
+	AddBelowIdx        int  // add modunda gerçek index (altına eklenecek görev); -1 = sona
+	AddAbove           bool // true ise AddBelowIdx'in ÜSTÜNE ekle
+	Message            string
+	ShowHelp           bool
+	ShowWhichKey       bool
+	ConfirmDelete      bool
+	PendingDeleteCount int
+	PaletteOpen        bool
+	PaletteQuery       []rune
+	PaletteIndex       int
+	UndoStack          [][]Task
+	Quit               bool
+	TermHeight         int  // sayfa hesabı için (0 ise 24 sayılır)
+	Dashboard          bool // LazyVim açılış ekranı (start screen)
+	DashIndex          int
 }
 
 func NewApp(s *Store) *App {
-	return &App{Store: s, AddBelowIdx: -1, TermHeight: 24}
+	return &App{Store: s, AddBelowIdx: -1, TermHeight: 24, Dashboard: true}
+}
+
+// Dashboard menüsü (LazyVim/snacks dashboard tarzı)
+type DashItem struct {
+	Label string
+	Hint  string
+	ID    string
+}
+
+func DashboardItems() []DashItem {
+	return []DashItem{
+		{"Görevleri aç", "Enter", "open"},
+		{"Yeni görev ekle", "i", "add"},
+		{"Komut paleti", ":", "palette"},
+		{"Ara", "/", "search"},
+		{"Which-key kısayolları", "w", "whichkey"},
+		{"Yardım", "?", "help"},
+		{"Çıkış", "q", "quit"},
+	}
+}
+
+func (a *App) ExecuteDashboard(id string) {
+	switch id {
+	case "open":
+		a.Dashboard = false
+	case "add":
+		a.Dashboard = false
+		a.StartInput("add", "")
+	case "palette":
+		a.OpenPalette()
+	case "search":
+		a.Dashboard = false
+		a.StartInput("search", a.Query)
+	case "whichkey":
+		a.ShowWhichKey = true
+	case "help":
+		a.ShowHelp = true
+	case "quit":
+		a.Quit = true
+	}
+}
+
+func (a *App) HandleDashboardKey(k Key) {
+	items := DashboardItems()
+	switch {
+	case k.Type == KeyDown || (k.Type == KeyRune && k.Rune == 'j'):
+		a.DashIndex++
+		if a.DashIndex >= len(items) {
+			a.DashIndex = 0
+		}
+	case k.Type == KeyUp || (k.Type == KeyRune && k.Rune == 'k'):
+		a.DashIndex--
+		if a.DashIndex < 0 {
+			a.DashIndex = len(items) - 1
+		}
+	case k.Type == KeyEnter:
+		a.ExecuteDashboard(items[a.DashIndex].ID)
+	case k.Type == KeyRune && k.Rune == 'i':
+		a.ExecuteDashboard("add")
+	case k.Type == KeyRune && k.Rune == 'q':
+		a.Quit = true
+	case k.Type == KeyCtrlC:
+		a.Quit = true
+	case k.Type == KeyRune && k.Rune == '?':
+		a.ShowHelp = true
+	case k.Type == KeyRune && k.Rune == 'w':
+		a.ShowWhichKey = true
+	case k.Type == KeyCtrlP || (k.Type == KeyRune && k.Rune == ':'):
+		a.OpenPalette()
+	case k.Type == KeyRune && k.Rune == '/':
+		a.ExecuteDashboard("search")
+	case k.Type == KeyRune && k.Rune == 'g':
+		a.DashIndex = 0
+	case k.Type == KeyRune && k.Rune == 'G':
+		a.DashIndex = len(items) - 1
+	}
 }
 
 func (a *App) Visible() []visItem { return visOf(a.Store.Tasks, a.FilterMode, a.Query) }
@@ -331,13 +417,198 @@ func (a *App) HandleInputKey(k Key) {
 	}
 }
 
+// --- Komut paleti (Telescope tarzı) ---
+type PaletteAction struct {
+	Title string
+	Hint  string
+	ID    string
+}
+
+func allPaletteActions() []PaletteAction {
+	return []PaletteAction{
+		{"Yeni görev ekle", "i", "add"},
+		{"Görevi düzenle", "e", "edit"},
+		{"Tamamla / geri al", "Space", "toggle"},
+		{"Görevi sil…", "dd", "delete"},
+		{"Önceliği değiştir", "p", "priority"},
+		{"Filtre: Tümü", "Tab", "filter0"},
+		{"Filtre: Aktif", "Tab", "filter1"},
+		{"Filtre: Bitti", "Tab", "filter2"},
+		{"En üste git", "gg", "top"},
+		{"En alta git", "G", "bottom"},
+		{"Ara", "/", "search"},
+		{"Yardım", "?", "help"},
+		{"Which-key kısayolları", "w", "whichkey"},
+		{"Bitmişleri temizle", "", "clear"},
+		{"Başlangıç ekranı (dashboard)", "", "dashboard"},
+		{"Çıkış", "q", "quit"},
+	}
+}
+
+func (a *App) PaletteActions() []PaletteAction {
+	q := strings.ToLower(string(a.PaletteQuery))
+	var out []PaletteAction
+	for _, act := range allPaletteActions() {
+		if q == "" || fuzzyMatch(q, strings.ToLower(act.Title)) {
+			out = append(out, act)
+		}
+	}
+	return out
+}
+
+func fuzzyMatch(query, text string) bool {
+	qi := 0
+	for _, r := range text {
+		if qi < len([]rune(query)) && r == []rune(query)[qi] {
+			qi++
+		}
+	}
+	return qi >= len([]rune(query))
+}
+
+func (a *App) OpenPalette() {
+	a.PaletteOpen = true
+	a.PaletteQuery = nil
+	a.PaletteIndex = 0
+}
+
+func (a *App) HandlePaletteKey(k Key) {
+	switch k.Type {
+	case KeyEsc, KeyCtrlC:
+		a.PaletteOpen = false
+	case KeyEnter:
+		acts := a.PaletteActions()
+		a.PaletteOpen = false
+		if a.PaletteIndex < 0 || a.PaletteIndex >= len(acts) {
+			return
+		}
+		a.ExecutePalette(acts[a.PaletteIndex].ID)
+	case KeyUp:
+		if a.PaletteIndex > 0 {
+			a.PaletteIndex--
+		}
+	case KeyDown, KeyCtrlN:
+		if a.PaletteIndex < len(a.PaletteActions())-1 {
+			a.PaletteIndex++
+		}
+	case KeyCtrlP:
+		if a.PaletteIndex > 0 {
+			a.PaletteIndex--
+		}
+	case KeyCtrlU:
+		a.PaletteQuery = nil
+		a.PaletteIndex = 0
+	case KeyBackspace:
+		if len(a.PaletteQuery) > 0 {
+			a.PaletteQuery = a.PaletteQuery[:len(a.PaletteQuery)-1]
+			a.PaletteIndex = 0
+		}
+	case KeyRune:
+		if k.Rune == '\r' || k.Rune == '\n' {
+			a.HandlePaletteKey(Key{Type: KeyEnter})
+			return
+		}
+		if k.Rune >= ' ' {
+			a.PaletteQuery = append(a.PaletteQuery, k.Rune)
+			a.PaletteIndex = 0
+		}
+	}
+}
+
+func (a *App) ExecutePalette(id string) {
+	if id != "help" && id != "whichkey" {
+		a.Dashboard = id == "dashboard"
+	}
+	switch id {
+	case "add":
+		a.StartInput("add", "")
+	case "edit":
+		if cur, ok := a.Current(); ok {
+			a.StartInput("edit", cur.Task.Text)
+		} else {
+			a.StartInput("add", "")
+		}
+	case "toggle":
+		a.ToggleCurrent()
+	case "delete":
+		if _, ok := a.Current(); ok {
+			a.PendingDeleteCount = 1
+			a.ConfirmDelete = true
+		}
+	case "priority":
+		a.CyclePriority()
+	case "filter0", "filter1", "filter2":
+		a.FilterMode = int(id[len(id)-1] - '0')
+		a.Cursor, a.Offset = 0, 0
+		a.Say([]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler"}[a.FilterMode])
+	case "top":
+		a.Cursor = 0
+	case "bottom":
+		a.Cursor = len(a.Visible()) - 1
+		a.ClampCursor()
+	case "search":
+		a.StartInput("search", a.Query)
+	case "help":
+		a.ShowHelp = true
+	case "whichkey":
+		a.ShowWhichKey = true
+	case "clear":
+		a.Snapshot()
+		n := 0
+		var keep []Task
+		for _, t := range a.Store.Tasks {
+			if t.Done {
+				n++
+			} else {
+				keep = append(keep, t)
+			}
+		}
+		a.Store.Tasks = keep
+		a.Store.Save()
+		a.ClampCursor()
+		a.Say(strconv.Itoa(n) + " bitmiş görev temizlendi")
+	case "quit":
+		a.Quit = true
+	}
+}
+
 func (a *App) HandleKey(k Key) {
 	if a.ShowHelp {
 		a.ShowHelp = false
 		return
 	}
+	if a.PaletteOpen {
+		a.HandlePaletteKey(k)
+		return
+	}
+	if a.ConfirmDelete {
+		switch {
+		case k.Type == KeyEnter || (k.Type == KeyRune && (k.Rune == 'y' || k.Rune == 'Y')):
+			a.ConfirmDelete = false
+			n := a.PendingDeleteCount
+			if n < 1 {
+				n = 1
+			}
+			for i := 0; i < n; i++ {
+				a.DeleteCurrent()
+			}
+		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
+			a.ConfirmDelete = false
+			a.PendingDeleteCount = 0
+			a.Say("Silme iptal edildi")
+		}
+		return
+	}
+	if a.ShowWhichKey {
+		a.ShowWhichKey = false
+		return
+	}
 	if a.InputMode != "" {
 		a.HandleInputKey(k)
+		return
+	}
+	if a.Dashboard {
+		a.HandleDashboardKey(k)
 		return
 	}
 	if k.Type == KeyCtrlC {
@@ -355,8 +626,10 @@ func (a *App) HandleKey(k Key) {
 			return
 		}
 		if p == "d" && k.Type == KeyRune && k.Rune == 'd' {
-			for i := 0; i < a.TakeCount(); i++ {
-				a.DeleteCurrent()
+			n := a.TakeCount()
+			if _, ok := a.Current(); ok {
+				a.PendingDeleteCount = n
+				a.ConfirmDelete = true // snacks confirm tarzı popup
 			}
 			return
 		}
@@ -471,6 +744,12 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == '?':
 		a.ShowHelp = true
 		a.TakeCount()
+	case k.Type == KeyCtrlP || (k.Type == KeyRune && r == ':'):
+		a.TakeCount()
+		a.OpenPalette()
+	case k.Type == KeyRune && r == 'w':
+		a.TakeCount()
+		a.ShowWhichKey = true
 	case k.Type == KeyEsc:
 		a.Query = ""
 		a.Count = ""

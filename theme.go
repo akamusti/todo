@@ -1,0 +1,135 @@
+package main
+
+import (
+	"os"
+	"strings"
+)
+
+// LazyVim varsayılan teması Tokyonight Night'tan renkler.
+// Terminal truecolor destekliyorsa 24-bit renk, yoksa 256-renk yaklaşık değerler kullanılır.
+
+type Theme struct {
+	BgDark  string // editör arka planı (en koyu)
+	Bg      string // panel arka planı
+	BgFloat string // popup arka planı
+	Tab     string // aktif sekme / imleç satırı arka planı
+	Border  string // çerçeve rengi
+	Fg      string
+	Muted   string
+	Blue    string
+	Cyan    string
+	Green   string
+	Yellow  string
+	Red     string
+	Magenta string
+	// arka plan olarak kullanılacaklar
+	BgDarkBg string
+	TabBg    string
+	FloatBg  string
+	BlueBg   string
+	GreenBg  string
+	YellowBg string
+	RedBg    string
+	Black    string // renkli blokların üstünde okunaklı koyu yazı
+}
+
+func rgbEsc(code string, r, g, b uint8) string {
+	return "\033[" + code + ";2;" + itoa(int(r)) + ";" + itoa(int(g)) + ";" + itoa(int(b)) + "m"
+}
+func c256Esc(code string, n int) string { return "\033[" + code + ";5;" + itoa(n) + "m" }
+func itoa(i int) string {
+	if i == 0 {
+		return "0"
+	}
+	neg := i < 0
+	if neg {
+		i = -i
+	}
+	var buf [8]byte
+	pos := len(buf)
+	for i > 0 {
+		pos--
+		buf[pos] = byte('0' + i%10)
+		i /= 10
+	}
+	if neg {
+		pos--
+		buf[pos] = '-'
+	}
+	return string(buf[pos:])
+}
+
+func truecolorTheme() Theme {
+	f := func(r, g, b uint8) string { return rgbEsc("38", r, g, b) }
+	bg := func(r, g, b uint8) string { return rgbEsc("48", r, g, b) }
+	return Theme{
+		BgDark: f(0x16, 0x16, 0x1e), Bg: f(0x1a, 0x1b, 0x26), BgFloat: f(0x1f, 0x23, 0x35),
+		Tab: f(0x29, 0x2e, 0x42), Border: f(0x3b, 0x42, 0x61),
+		Fg: f(0xc0, 0xca, 0xf5), Muted: f(0x56, 0x5f, 0x89),
+		Blue: f(0x7a, 0xa2, 0xf7), Cyan: f(0x7d, 0xcf, 0xff), Green: f(0x9e, 0xce, 0x6a),
+		Yellow: f(0xe0, 0xaf, 0x68), Red: f(0xf7, 0x76, 0x8e), Magenta: f(0xbb, 0x9a, 0xf7),
+		BgDarkBg: bg(0x16, 0x16, 0x1e), TabBg: bg(0x29, 0x2e, 0x42), FloatBg: bg(0x1f, 0x23, 0x35),
+		BlueBg: bg(0x7a, 0xa2, 0xf7), GreenBg: bg(0x9e, 0xce, 0x6a), YellowBg: bg(0xe0, 0xaf, 0x68),
+		RedBg: bg(0xf7, 0x76, 0x8e), Black: f(0x11, 0x11, 0x1b),
+	}
+}
+
+func color256Theme() Theme {
+	type c struct {
+		fg int
+		bg int
+	}
+	m := map[string]c{
+		"bgdark": {234, 234}, "bg": {235, 235}, "float": {236, 236}, "tab": {238, 238},
+		"border": {60, 60}, "fg": {189, 189}, "muted": {59, 59},
+		"blue": {111, 111}, "cyan": {117, 117}, "green": {149, 149},
+		"yellow": {179, 179}, "red": {204, 204}, "magenta": {139, 139},
+	}
+	get := func(k string) (string, string) { return c256Esc("38", m[k].fg), c256Esc("48", m[k].bg) }
+	fd, bd := get("bgdark")
+	_, bf := get("float")
+	_, bt := get("tab")
+	fb, bb2 := get("border")
+	ff, _ := get("fg")
+	fm, _ := get("muted")
+	fblue, bblue := get("blue")
+	fcyan, _ := get("cyan")
+	fgreen, bgreen := get("green")
+	fyellow, byellow := get("yellow")
+	fred, bred := get("red")
+	fmagenta, _ := get("magenta")
+	_ = bb2
+	return Theme{
+		BgDark: fd, Bg: ff[:0] + c256Esc("38", m["bg"].fg), BgFloat: c256Esc("38", m["float"].fg),
+		Tab: c256Esc("38", m["tab"].fg), Border: fb,
+		Fg: ff, Muted: fm, Blue: fblue, Cyan: fcyan, Green: fgreen,
+		Yellow: fyellow, Red: fred, Magenta: fmagenta,
+		BgDarkBg: bd, TabBg: bt, FloatBg: bf,
+		BlueBg: bblue, GreenBg: bgreen, YellowBg: byellow, RedBg: bred,
+		Black: c256Esc("38", 234),
+	}
+}
+
+var th Theme
+
+func init() {
+	ct := strings.ToLower(os.Getenv("COLORTERM"))
+	term := strings.ToLower(os.Getenv("TERM"))
+	if ct == "truecolor" || ct == "24bit" || strings.Contains(term, "kitty") ||
+		strings.Contains(term, "ghostty") || strings.Contains(term, "wezterm") {
+		th = truecolorTheme()
+	} else {
+		th = color256Theme()
+	}
+	if os.Getenv("NO_COLOR") != "" {
+		th = Theme{Fg: "\033[37m", Muted: "\033[90m", Border: "\033[90m", Black: "\033[30m"}
+	}
+}
+
+// Kısa stiller
+const (
+	stReset  = "\033[0m"
+	stBold   = "\033[1m"
+	stDim    = "\033[2m"
+	stStrike = "\033[9m"
+)

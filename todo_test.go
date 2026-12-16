@@ -49,6 +49,7 @@ func TestFilter(t *testing.T) {
 func TestAppKeys(t *testing.T) {
 	s := tempStore(t)
 	a := NewApp(s)
+	a.Dashboard = false // testler editörde başlasın
 
 	a.HandleKey(keyR('j'))
 	if a.Cursor != 1 {
@@ -77,11 +78,21 @@ func TestAppKeys(t *testing.T) {
 	if s.Tasks[0].Done {
 		t.Fatal("x toggle")
 	}
-	// dd + undo
+	// dd → onay popup'ı → y ile sil → u ile geri al
 	a.HandleKey(keyR('d'))
 	a.HandleKey(keyR('d'))
+	if !a.ConfirmDelete || len(s.Tasks) != 3 {
+		t.Fatal("dd onay popup'ı açılmalı, hemen silinmemeli")
+	}
+	a.HandleKey(keyR('n')) // vazgeç
+	if a.ConfirmDelete || len(s.Tasks) != 3 {
+		t.Fatal("n ile iptal")
+	}
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('y'))
 	if len(s.Tasks) != 2 {
-		t.Fatal("dd")
+		t.Fatal("dd + y sil")
 	}
 	a.HandleKey(keyR('u'))
 	if len(s.Tasks) != 3 {
@@ -114,6 +125,48 @@ func TestAppKeys(t *testing.T) {
 	a.HandleKey(Key{Type: KeyEsc})
 	if len(s.Tasks) != 4 {
 		t.Fatal("esc cancel")
+	}
+}
+
+func TestDashboard(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	if !a.Dashboard {
+		t.Fatal("yeni uygulama dashboard ile başlamalı (nvim açılışı gibi)")
+	}
+	a.HandleKey(keyR('j'))
+	if a.DashIndex != 1 {
+		t.Fatalf("dashboard j: %d", a.DashIndex)
+	}
+	a.HandleKey(Key{Type: KeyEnter}) // "Yeni görev ekle" seçili
+	if a.Dashboard || a.InputMode != "add" {
+		t.Fatalf("dashboard enter: dashboard=%v input=%q", a.Dashboard, a.InputMode)
+	}
+	a.HandleKey(Key{Type: KeyEsc}) // iptal, editöre dön
+	a.HandleKey(keyR(':'))         // komut paleti
+	if !a.PaletteOpen {
+		t.Fatal("palet açılmalı")
+	}
+	typeText(a, "tamam")
+	acts := a.PaletteActions()
+	if len(acts) == 0 || !strings.Contains(acts[0].Title, "Tamamla") {
+		t.Fatalf("palet filtre: %+v", acts)
+	}
+	a.HandleKey(Key{Type: KeyEnter})
+	if !s.Tasks[a.Cursor].Done {
+		t.Fatal("paletten tamamla çalışmalı")
+	}
+	if a.PaletteOpen {
+		t.Fatal("palet enter sonrası kapanmalı")
+	}
+	// which-key
+	a.HandleKey(keyR('w'))
+	if !a.ShowWhichKey {
+		t.Fatal("which-key açılmalı")
+	}
+	a.HandleKey(keyR('x'))
+	if a.ShowWhichKey {
+		t.Fatal("which-key herhangi tuşla kapanmalı")
 	}
 }
 
