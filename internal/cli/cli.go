@@ -111,6 +111,9 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 		// eski kullanım: todo --list
 		seenFilter := false
 		for _, a := range rest {
+			if a == "--" {
+				continue
+			}
 			switch a {
 			case "active", "done", "all":
 				if seenFilter {
@@ -140,9 +143,18 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	case "add":
 		rest := args[1:]
 		prio := 0
+		literal := false
 		var words []string
 		for i := 0; i < len(rest); i++ {
 			a := rest[i]
+			if a == "--" && !literal {
+				literal = true // sonrası bayrak değil, düz metin
+				continue
+			}
+			if literal {
+				words = append(words, a)
+				continue
+			}
 			parsePrio := func(s string) bool {
 				v, err := strconv.Atoi(s)
 				if err != nil || v < 0 || v > 3 {
@@ -200,7 +212,15 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, i18n.S.InvalidNumFmt+"\n", args[1])
 			return 2
 		}
-		return cliEdit(store, n, strings.Join(args[2:], " "), stdout, stderr)
+		textArgs := args[2:]
+		if len(textArgs) > 0 && textArgs[0] == "--" {
+			textArgs = textArgs[1:]
+		}
+		if len(textArgs) == 0 {
+			fmt.Fprintln(stderr, i18n.S.UsageEdit)
+			return 2
+		}
+		return cliEdit(store, n, strings.Join(textArgs, " "), stdout, stderr)
 	case "clear-done":
 		n := 0
 		var keep []storepkg.Task
@@ -288,6 +308,9 @@ func parseNums(args []string, stderr io.Writer) ([]int, bool) {
 	}
 	var nums []int
 	for _, a := range args {
+		if a == "--" {
+			continue
+		}
 		n, err := strconv.Atoi(a)
 		if err != nil {
 			fmt.Fprintf(stderr, i18n.S.InvalidNumFmt+"\n", a)

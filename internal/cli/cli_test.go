@@ -241,3 +241,36 @@ func TestConflictingListFiltersError(t *testing.T) {
 		t.Fatalf("tek filtre çalışmalıydı, code=%d err=%q", code, errb.String())
 	}
 }
+
+func TestDashDashTerminator(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bir"}}
+	s.Save()
+	var out, errb bytes.Buffer
+	// add: -- sonrası literal metin (-p3 öncelik değil)
+	if code := Run([]string{"--file", p, "add", "--", "-p3", "görev"}, &out, &errb); code != 0 {
+		t.Fatalf("add --: code=%d err=%q", code, errb.String())
+	}
+	st := store.NewStore(p)
+	last := st.Tasks[len(st.Tasks)-1]
+	if last.Text != "-p3 görev" || last.Priority != 0 {
+		t.Fatalf("-- sonrası literal olmalıydı: %+v", last)
+	}
+	// done: -- 1 çalışmalı
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--file", p, "done", "--", "1"}, &out, &errb); code != 0 {
+		t.Fatalf("done -- 1: code=%d err=%q", code, errb.String())
+	}
+	if st := store.NewStore(p); !st.Tasks[0].Done {
+		t.Fatal("done -- 1 uygulanmalıydı")
+	}
+	// list: -- active çalışmalı
+	out.Reset()
+	errb.Reset()
+	if code := Run([]string{"--file", p, "list", "--", "active"}, &out, &errb); code != 0 {
+		t.Fatalf("list -- active: code=%d err=%q", code, errb.String())
+	}
+}
