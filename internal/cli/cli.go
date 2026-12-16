@@ -283,6 +283,10 @@ func parseNums(args []string, stderr io.Writer) ([]int, bool) {
 }
 
 func checkNums(store *storepkg.Store, nums []int, stderr io.Writer) bool {
+	if len(store.Tasks) == 0 {
+		fmt.Fprintln(stderr, i18n.S.ErrNoTasks)
+		return false
+	}
 	var bad []string
 	for _, n := range nums {
 		if n < 1 || n > len(store.Tasks) {

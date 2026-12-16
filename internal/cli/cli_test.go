@@ -177,3 +177,18 @@ func TestRunRefusesWhenLocked(t *testing.T) {
 		t.Fatalf("list kilitten etkilenmemeliydi: code=%d err=%q", code, errb.String())
 	}
 }
+
+func TestDoneOnEmptyListMessage(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	p := filepath.Join(dir, "bos.json")
+	if err := os.WriteFile(p, []byte("[]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	code := Run([]string{"--file", p, "done", "1"}, &out, &errb)
+	if code != 2 || !strings.Contains(errb.String(), "görev yok") || strings.Contains(errb.String(), "1-0") {
+		t.Fatalf("boş liste mesajı yanlış: code=%d err=%q", code, errb.String())
+	}
+}
