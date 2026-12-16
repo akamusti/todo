@@ -1,5 +1,10 @@
 package i18n
 
+import (
+	"strings"
+	"unicode"
+)
+
 // Dil desteği: arayüzdeki tüm metinler buradan gelir (S).
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
@@ -453,3 +458,24 @@ func SetLang(code string) {
 func LangCode() string { return curLang }
 
 func UsageText() string { return S.Usage }
+
+// Fold: dile duyarlı küçük harf çevirimi (aramalarda kullanılır).
+// TR: I->ı, İ->i; EN: standart unicode küçük harf.
+func Fold(s string) string {
+	if curLang != "tr" {
+		return strings.ToLower(s)
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		switch r {
+		case 'I':
+			b.WriteRune('ı')
+		case 'İ':
+			b.WriteRune('i')
+		default:
+			b.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return b.String()
+}

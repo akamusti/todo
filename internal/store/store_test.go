@@ -1,6 +1,7 @@
 package store
 
 import (
+	"github.com/akamusti/todo/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -90,5 +91,22 @@ func TestCorruptFileBackedUp(t *testing.T) {
 	bak, _ = os.ReadFile(pth + ".bak")
 	if string(bak) != "isaret" {
 		t.Fatalf("var olan .bak ezilmemeliydi: %q", bak)
+	}
+}
+
+func TestVisibleTasksTurkishFold(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	tasks := []Task{{Text: "IŞIK hızı"}, {Text: "süt al"}}
+	if got := VisibleTasks(tasks, 0, "ışık"); len(got) != 1 {
+		t.Fatalf("TR: 'ışık' araması IŞIK görevini bulmalıydı, got=%d", len(got))
+	}
+	if got := VisibleTasks(tasks, 0, "IŞIK"); len(got) != 1 {
+		t.Fatalf("TR: 'IŞIK' araması da bulmalıydı, got=%d", len(got))
+	}
+	i18n.SetLang("en")
+	tasks2 := []Task{{Text: "TITLE CARD"}}
+	if got := VisibleTasks(tasks2, 0, "title"); len(got) != 1 {
+		t.Fatalf("EN: 'title' araması TITLE görevini bulmalıydı, got=%d", len(got))
 	}
 }

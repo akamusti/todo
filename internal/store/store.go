@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"github.com/akamusti/todo/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -135,7 +136,7 @@ type VisibleItem struct {
 }
 
 func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
-	q := strings.ToLower(query)
+	q := i18n.Fold(query)
 	var out []VisibleItem
 	for i := range tasks {
 		t := &tasks[i]
@@ -145,7 +146,7 @@ func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 		if mode == 2 && !t.Done {
 			continue
 		}
-		if q != "" && !strings.Contains(strings.ToLower(t.Text), q) {
+		if q != "" && !strings.Contains(i18n.Fold(t.Text), q) {
 			continue
 		}
 		out = append(out, VisibleItem{Index: i, Task: t})
