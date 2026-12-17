@@ -29,7 +29,8 @@ Written in **Go** with no external dependencies; after installation `todo` is a 
 - **Neovim-style shortcuts:** `j/k`, `gg/G`, count prefixes like `5j`, `dd`, `u`, `/` search…
 - **Command line:** `todo add`, `todo list`, `todo done`, `todo rm`…
 - **Priorities:** none → `↓` low → `*` medium → `!` high
-- **Filters:** All / Active / Done
+- **Filters:** All / Active / Done / Today / Tomorrow / Overdue
+- **Due dates:** `todo add --due tomorrow`, `@bugün`/`@today` tags in the editor, colored due labels (overdue in red)
 - **LazyVim-style interface:** Tokyonight theme, dashboard start screen, left sidebar (Neo-tree-like),
   bufferline-style tabs, lualine-style statusline
 - **Popups:** new/edit task, delete confirmation, help, which-key, and a Telescope-style command palette (`:`)
@@ -146,9 +147,13 @@ go build -o todo ./cmd/todo
 | `todo` | Open the interface (TUI) |
 | `todo add "text"` | Add a task. Quotes optional: `todo add Buy milk` |
 | `todo add -p 3 "text"` | Add with priority: `1` low · `2` medium · `3` high |
+| `todo add --due tomorrow "text"` | Add with due date: `today` · `tomorrow` · `YYYY-MM-DD` (also `-d`) |
 | `todo list` | List all tasks |
 | `todo list active` | Active tasks only |
 | `todo list done` | Completed tasks only |
+| `todo list today` | Due today or earlier (incl. overdue), not done |
+| `todo list tomorrow` | Due tomorrow, not done |
+| `todo list overdue` | Overdue and not done |
 | `todo done 2` | Mark task done (number from `todo list`) |
 | `todo done 1 3` | Mark several tasks done |
 | `todo undone 2` | Reopen a completed task |
@@ -174,7 +179,8 @@ Typing `todo` (like typing `nvim`) opens a full-screen editor:
 - **Dashboard:** logo, task stats and a menu at startup. Select with `j/k`, open with `Enter`.
   `i` adds a task, `:` opens the command palette, `q` quits. To return later, run
   **"Start screen (dashboard)"** from the palette.
-- **Bufferline tabs (top):** filters appear as `All / Active / Done` tabs; change with `Tab`.
+- **Bufferline tabs (top):** filters appear as `All / Active / Done / Today / Tomorrow / Overdue` tabs; cycle with `Tab`.
+- **Due labels:** tasks show their due date at the end of the line — today in yellow, tomorrow in cyan, overdue in red with `!`.
 - **Left sidebar (Neo-tree-like):** filters with counts, progress bar, priority legend, stats.
 - **Winbar:** the open file name (`todos.json`) and search state.
 - **Statusline (bottom, lualine-style):** mode block (NORMAL blue / INSERT green /
@@ -211,6 +217,8 @@ No mouse needed — everything is keyboard-driven:
 | `,` | Settings (language / theme) |
 | `?` | Help popup |
 | `q` / `Ctrl-C` | Quit (in input mode: cancel input) |
+
+End a task's text with `@today`, `@tomorrow` or `@2026-12-20` (Turkish: `@bugün`, `@yarın`) to set its due date; the tag is stripped from the text. Editing with a tag updates the due date; invalid tags stay as literal text.
 
 In input mode: `Enter` saves, `Esc`/`Ctrl-C` cancels.
 `Ctrl-U` clears the line, `Ctrl-W` deletes the previous word; `Ctrl-A`/`Ctrl-E` jump to line start/end.
