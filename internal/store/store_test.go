@@ -317,3 +317,24 @@ func TestDueParsingAndFilters(t *testing.T) {
 		t.Fatalf("seed[0] bugün due olmalıydı: %+v", seeds[0])
 	}
 }
+
+func TestParseDueNormalizes(t *testing.T) {
+	today := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
+	if got, ok := ParseDue("2026-2-7", today); !ok || got != "2026-02-07" {
+		t.Fatalf("tek haneli tarih kanonik olmalıydı: %q %v", got, ok)
+	}
+	if got, ok := ParseDue("@today", today); !ok || got != "2026-12-17" {
+		t.Fatalf("@today kabul edilmeliydi: %q %v", got, ok)
+	}
+	// Load: boşluklu/tek haneli due da normalize edilmeli
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	data := []byte(`[{"text":"x","done":false,"priority":0,"created":"","due":" 2026-2-7 "}]`)
+	if err := os.WriteFile(p, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(p)
+	if len(s.Tasks) != 1 || s.Tasks[0].Due != "2026-02-07" {
+		t.Fatalf("load normalize etmeliydi: %+v", s.Tasks)
+	}
+}

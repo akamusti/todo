@@ -167,8 +167,10 @@ func (s *Store) loadBytes(data []byte) {
 			if t.Priority > 3 {
 				t.Priority = 3
 			}
-			if t.Due != "" {
-				if _, err := time.Parse("2006-01-02", t.Due); err != nil {
+			if strings.TrimSpace(t.Due) != "" {
+				if parsed, err := parseDateLenient(t.Due); err == nil {
+					t.Due = parsed.Format("2006-01-02")
+				} else {
 					t.Due = ""
 				}
 			}
@@ -224,17 +226,27 @@ type VisibleItem struct {
 	Task  *Task
 }
 
+// parseDateLenient: YYYY-MM-DD ve tek haneli varyantları (2026-2-7) kabul eder.
+func parseDateLenient(s string) (time.Time, error) {
+	s = strings.TrimSpace(s)
+	if t, err := time.Parse("2006-01-02", s); err == nil {
+		return t, nil
+	}
+	return time.Parse("2006-1-2", s)
+}
+
 // ParseDue: "today|bugün|tomorrow|yarın|YYYY-MM-DD" -> YYYY-MM-DD
 func ParseDue(s string, today time.Time) (string, bool) {
 	v := strings.ToLower(strings.TrimSpace(s))
+	v = strings.TrimPrefix(v, "@")
 	switch v {
 	case "today", "bugün", "bugun":
 		return today.Format("2006-01-02"), true
 	case "tomorrow", "yarın", "yarin":
 		return today.AddDate(0, 0, 1).Format("2006-01-02"), true
 	}
-	if _, err := time.Parse("2006-01-02", v); err == nil {
-		return v, true
+	if parsed, err := parseDateLenient(v); err == nil {
+		return parsed.Format("2006-01-02"), true
 	}
 	return "", false
 }
@@ -244,10 +256,11 @@ func DueSuffix(due string, today time.Time) string {
 	if due == "" {
 		return ""
 	}
-	t, err := time.Parse("2006-01-02", due)
+	t, err := parseDateLenient(due)
 	if err != nil {
 		return ""
 	}
+	due = t.Format("2006-01-02")
 	todayStr := today.Format("2006-01-02")
 	switch {
 	case due == todayStr:
