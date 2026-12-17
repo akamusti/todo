@@ -219,3 +219,25 @@ func TestLoadToleratesBOM(t *testing.T) {
 		t.Fatalf("BOM'lu dosya okunmalıydı: %+v", s.Tasks)
 	}
 }
+
+func TestSaveThroughDanglingSymlink(t *testing.T) {
+	dir := t.TempDir()
+	real := filepath.Join(dir, "henuz-yok.json")
+	link := filepath.Join(dir, "link.json")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(link)
+	s.Tasks = []Task{{Text: "hedefe yaz"}}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.Readlink(link)
+	if err != nil || got != real {
+		t.Fatalf("dangling symlink korunmalıydı: %q err=%v", got, err)
+	}
+	data, err := os.ReadFile(real)
+	if err != nil || !strings.Contains(string(data), "hedefe yaz") {
+		t.Fatalf("içerik hedefe yazılmalıydı: %s err=%v", data, err)
+	}
+}

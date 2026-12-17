@@ -189,10 +189,7 @@ func (s *Store) Save() error {
 	}
 	// Symlink verilmişse linkin kendisini değil hedefi değiştir
 	// (dotfiles düzeni bozulmasın).
-	target := s.Path
-	if resolved, err := filepath.EvalSymlinks(s.Path); err == nil {
-		target = resolved
-	}
+	target := resolveSaveTarget(s.Path)
 	tmp := target + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
@@ -229,4 +226,18 @@ func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 		out = append(out, VisibleItem{Index: i, Task: t})
 	}
 	return out
+}
+
+// resolveSaveTarget kayıt hedefini çözer: symlink varsa hedefini (dangling olsa bile).
+func resolveSaveTarget(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	if target, err := os.Readlink(path); err == nil {
+		if filepath.IsAbs(target) {
+			return target
+		}
+		return filepath.Join(filepath.Dir(path), target)
+	}
+	return path
 }

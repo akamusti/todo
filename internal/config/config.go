@@ -73,10 +73,7 @@ func Save() error {
 	if err != nil {
 		return err
 	}
-	target := path
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		target = resolved
-	}
+	target := resolveSaveTarget(path)
 	tmp := target + ".tmp"
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
@@ -98,4 +95,18 @@ func expandHome(p string) string {
 		return filepath.Join(home, p[2:])
 	}
 	return p
+}
+
+// resolveSaveTarget kayıt hedefini çözer: symlink varsa hedefini (dangling olsa bile).
+func resolveSaveTarget(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	if target, err := os.Readlink(path); err == nil {
+		if filepath.IsAbs(target) {
+			return target
+		}
+		return filepath.Join(filepath.Dir(path), target)
+	}
+	return path
 }
