@@ -246,15 +246,59 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, i18n.S.InvalidNumFmt+"\n", args[1])
 			return 2
 		}
-		textArgs := args[2:]
-		if len(textArgs) > 0 && textArgs[0] == "--" {
-			textArgs = textArgs[1:]
+		// Metin içinde --due/-d de ayrıştırılır; "--" sonrası literaldir.
+		due, setDue, literal := "", false, false
+		var words []string
+		rest := args[2:]
+		for idx := 0; idx < len(rest); idx++ {
+			a := rest[idx]
+			if a == "--" && !literal {
+				literal = true
+				continue
+			}
+			if literal {
+				words = append(words, a)
+				continue
+			}
+			parseDue := func(s string) bool {
+				v := strings.ToLower(s)
+				if v == "none" || v == "yok" {
+					due, setDue = "", true
+					return true
+				}
+				parsed, ok := storepkg.ParseDue(s, time.Now())
+				if !ok {
+					fmt.Fprintf(stderr, i18n.S.InvalidDueFmt+"\n", s)
+					return false
+				}
+				due, setDue = parsed, true
+				return true
+			}
+			if a == "-d" || a == "--due" {
+				if idx+1 >= len(rest) || !parseDue(rest[idx+1]) {
+					if idx+1 >= len(rest) {
+						fmt.Fprintf(stderr, i18n.S.InvalidDueFmt+"\n", "")
+					}
+					return 2
+				}
+				idx++
+			} else if strings.HasPrefix(a, "--due=") {
+				if !parseDue(strings.TrimPrefix(a, "--due=")) {
+					return 2
+				}
+			} else if strings.HasPrefix(a, "-d") && len(a) > 2 {
+				if !parseDue(a[2:]) {
+					return 2
+				}
+			} else {
+				words = append(words, a)
+			}
 		}
-		if len(textArgs) == 0 {
+		if len(words) == 0 {
 			fmt.Fprintln(stderr, i18n.S.UsageEdit)
 			return 2
 		}
-		return cliEdit(store, n, strings.Join(textArgs, " "), stdout, stderr)
+		return cliEdit(store, n, strings.Join(words, " "), due, setDue, stdout, stderr)
 	case "clear-done":
 		n := 0
 		var keep []storepkg.Task
@@ -428,7 +472,7 @@ func cliRemove(store *storepkg.Store, nums []int, out, stderr io.Writer) int {
 	return 0
 }
 
-func cliEdit(store *storepkg.Store, number int, text string, out, stderr io.Writer) int {
+func cliEdit(store *storepkg.Store, number int, text string, due string, setDue bool, out, stderr io.Writer) int {
 	if strings.TrimSpace(text) == "" {
 		fmt.Fprintln(stderr, i18n.S.UsageEdit)
 		return 2
@@ -437,6 +481,9 @@ func cliEdit(store *storepkg.Store, number int, text string, out, stderr io.Writ
 		return 2
 	}
 	store.Tasks[number-1].Text = text
+	if setDue {
+		store.Tasks[number-1].Due = due
+	}
 	if err := store.Save(); err != nil {
 		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2

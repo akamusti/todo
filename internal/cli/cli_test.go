@@ -327,3 +327,34 @@ func TestAddWithDueAndDateFilters(t *testing.T) {
 		t.Fatalf("liste tarih etiketi taşımalıydı:\n%s", outStr)
 	}
 }
+
+func TestEditDueFlag(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "eski", Due: todayStr}}
+	s.Save()
+	var out, errb bytes.Buffer
+	run := func(vars ...string) int {
+		out.Reset()
+		errb.Reset()
+		return Run(append([]string{"--file", p}, vars...), &out, &errb)
+	}
+	if code := run("edit", "1", "--due", "tomorrow", "yeni metin"); code != 0 {
+		t.Fatalf("edit --due tomorrow: %d %q", code, errb.String())
+	}
+	if st := store.NewStore(p); st.Tasks[0].Text != "yeni metin" || st.Tasks[0].Due != tomorrowStr {
+		t.Fatalf("due güncellenmeliydi: %+v", st.Tasks[0])
+	}
+	if code := run("edit", "1", "--due", "none", "temiz metin"); code != 0 {
+		t.Fatalf("edit --due none: %d %q", code, errb.String())
+	}
+	if st := store.NewStore(p); st.Tasks[0].Due != "" {
+		t.Fatalf("due temizlenmeliydi: %+v", st.Tasks[0])
+	}
+	if code := run("edit", "1", "--due", "bogus", "x"); code != 2 {
+		t.Fatalf("geçersiz due reddedilmeliydi, code=%d", code)
+	}
+}
