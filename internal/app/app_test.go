@@ -679,14 +679,16 @@ func TestInputCustomDateFlow(t *testing.T) {
 	}
 	typeText(a, "vazgeçilen")
 	a.HandleKey(Key{Type: KeyEnter})
+	// İptal, seçiciyi özel tarihten bir önceki seçeneğe (Haftaya) geri alır.
+	weekStr := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
 	found = false
 	for _, task := range s.Tasks {
-		if task.Text == "vazgeçilen" && task.Due == "" {
+		if task.Text == "vazgeçilen" && task.Due == weekStr {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("vazgeçilen tarih görevde olmamalıydı: %+v", s.Tasks)
+		t.Fatalf("iptal sonrası önceki seçim (Haftaya) uygulanmalıydı: %+v", s.Tasks)
 	}
 }
 
