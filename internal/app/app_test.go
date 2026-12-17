@@ -554,3 +554,30 @@ func TestInputDueTag(t *testing.T) {
 		t.Fatalf("geçersiz etiket literal kalmalıydı: %+v", last)
 	}
 }
+
+func TestDueTagCanClearDate(t *testing.T) {
+	s := tempStore(t)
+	s.Tasks[0].Due = time.Now().Format("2006-01-02")
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('e'))
+	a.HandleKey(Key{Type: KeyCtrlU})
+	typeText(a, "bir @yok")
+	a.HandleKey(Key{Type: KeyEnter})
+	if s.Tasks[0].Text != "bir" || s.Tasks[0].Due != "" {
+		t.Fatalf("@yok tarihi temizlemeliydi: %+v", s.Tasks[0])
+	}
+	a.HandleKey(keyR('i'))
+	typeText(a, "temiz @none")
+	a.HandleKey(Key{Type: KeyEnter})
+	found := false
+	for _, task := range s.Tasks {
+		if task.Text == "temiz" && task.Due == "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("@none ile eklenen görev tarihsiz olmalıydı: %+v", s.Tasks)
+	}
+}

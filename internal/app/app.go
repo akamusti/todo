@@ -275,6 +275,9 @@ func parseDueTag(text string) (string, string, bool) {
 	if !strings.HasPrefix(last, "@") {
 		return text, "", false
 	}
+	if v := strings.ToLower(last); v == "@yok" || v == "@none" {
+		return strings.Join(fields[:len(fields)-1], " "), "", true
+	}
 	if due, ok := store.ParseDue(last[1:], time.Now()); ok {
 		return strings.Join(fields[:len(fields)-1], " "), due, true
 	}
