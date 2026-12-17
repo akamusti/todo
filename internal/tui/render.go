@@ -403,26 +403,33 @@ var logoLines = []string{
 	"   ╚═╝   ╚═════╝ ╚═════╝  ╚═════╝ ",
 }
 
+// dashboardLayout: içerik komut satırının (h-2) üstünde kalacak şekilde
+// başlangıç satırı, boşluklar ve menü başlangıç satırını hesaplar.
+func dashboardLayout(h int) (startY, gap, blank, menuY int) {
+	nItems := len(todoapp.DashboardItems())
+	gap, blank = 2, 1
+	contentH := len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+	if contentH > h-2 {
+		gap, blank = 1, 1
+		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+	}
+	if contentH > h-2 {
+		blank = 0
+		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+	}
+	startY = (h - 2 - contentH) / 2
+	if startY < 0 {
+		startY = 0
+	}
+	menuY = startY + len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap
+	return startY, gap, blank, menuY
+}
+
 func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	total, active, done := counts(app)
 	logoW := 36
 	x := (w - logoW) / 2
-	// İçerik komut satırının (h-2) üstünde kalmalı; sığmazsa boşlukları kıs.
-	items0 := todoapp.DashboardItems()
-	gap, blank := 2, 1
-	contentH := len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
-	if contentH > h-2 {
-		gap, blank = 1, 1
-		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
-	}
-	if contentH > h-2 {
-		blank = 0
-		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + len(items0) + gap + 1
-	}
-	y := (h - 2 - contentH) / 2
-	if y < 0 {
-		y = 0
-	}
+	y, gap, blank, _ := dashboardLayout(h)
 	// Logo: her satıra dönüşümlü mavi/cyan tonu (gradient hissi)
 	grad := []string{theme.TH.Blue, theme.TH.Blue, theme.TH.Cyan, theme.TH.Cyan, theme.TH.Magenta, theme.TH.Magenta}
 	for i, line := range logoLines {

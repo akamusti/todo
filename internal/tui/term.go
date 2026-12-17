@@ -295,8 +295,17 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 		}
 		return
 	case todoapp.KeyMousePress:
-		if a.Dashboard || a.InputMode != "" || a.PaletteOpen || a.ShowHelp ||
+		if a.InputMode != "" || a.PaletteOpen || a.ShowHelp ||
 			a.ShowWhichKey || a.ShowSettings || a.ConfirmDelete {
+			return
+		}
+		if a.Dashboard {
+			// Menü satırına tıklama öğeyi seçer (çalıştırma Enter/çift tıkla değil, tek tık seçim)
+			_, _, _, menuY := dashboardLayout(h)
+			row := k.Y - 1
+			if idx := row - menuY; idx >= 0 && idx < len(todoapp.DashboardItems()) {
+				a.DashIndex = idx
+			}
 			return
 		}
 		cx, cy := k.X-1, k.Y-1
