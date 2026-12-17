@@ -219,7 +219,9 @@ No mouse needed — everything is keyboard-driven:
 | `q` / `Ctrl-C` | Quit (in input mode: cancel input) |
 
 No syntax knowledge needed: the add/edit popup shows a due-date picker
-(`None · Today · Tomorrow · In a week`) — press `Tab` / `Shift-Tab` to choose (the current due date is pre-selected when editing).
+(`None · Today · Tomorrow · In a week · Custom date…`) — press `Tab` / `Shift-Tab` to choose (the current due date is pre-selected when editing).
+Choosing **Custom date…** and pressing `Enter` opens a small date field where you can type any date (`2027-01-05`, `tomorrow`, …);
+invalid dates are rejected inline, `Esc` cancels back to the task text.
 The palette action **Set due date…** opens the same picker for the selected task.
 As an alternative, end the task text with `@today`, `@tomorrow` or `@2026-12-20` (Turkish: `@bugün`, `@yarın`, `@yok` to clear);
 the tag is stripped from the text and takes precedence over the picker. Invalid tags stay as literal text.
