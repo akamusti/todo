@@ -36,6 +36,9 @@ type Strings struct {
 	ErrFileEmpty      string
 	ErrFilterConflict string
 	ErrExternalChange string
+	DueToday          string
+	DueTomorrow       string
+	InvalidDueFmt     string
 
 	// App mesajları
 	MsgDone         string
@@ -181,6 +184,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	ErrFileEmpty:      "Dosya yolu boş olamaz (--file=...).",
 	ErrFilterConflict: "Filtre birden çok kez verilemez: %s",
 	ErrExternalChange: "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
+	DueToday:          "bugün",
+	DueTomorrow:       "yarın",
+	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
 	MsgDone:         "Tamamlandı ✓",
 	MsgReopened:     "Geri alındı",
@@ -340,6 +346,9 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	ErrFileEmpty:      "File path must not be empty (--file=...).",
 	ErrFilterConflict: "Filter specified multiple times: %s",
 	ErrExternalChange: "file was changed by another program (data reloaded)",
+	DueToday:          "today",
+	DueTomorrow:       "tomorrow",
+	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
 	MsgDone:         "Completed ✓",
 	MsgReopened:     "Reopened",

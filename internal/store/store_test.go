@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestStoreRoundtrip(t *testing.T) {
@@ -253,5 +254,66 @@ func TestSeedTasksLocalized(t *testing.T) {
 	s2 := NewStore(filepath.Join(t.TempDir(), "t.json"))
 	if len(s2.Tasks) == 0 || !strings.Contains(s2.Tasks[0].Text, "Neovim kısayollarını") {
 		t.Fatalf("TR açılışında Türkçe örnekler korunmalıydı: %+v", s2.Tasks)
+	}
+}
+
+func TestDueParsingAndFilters(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	today := time.Date(2026, 12, 17, 15, 0, 0, 0, time.Local)
+	for in, want := range map[string]string{
+		"today": "2026-12-17", "bugün": "2026-12-17", "BUGUN": "2026-12-17",
+		"tomorrow": "2026-12-18", "yarın": "2026-12-18", "2027-01-05": "2027-01-05",
+	} {
+		if got, ok := ParseDue(in, today); !ok || got != want {
+			t.Errorf("ParseDue(%q) = %q,%v want %s", in, got, ok, want)
+		}
+	}
+	if _, ok := ParseDue("2026-13-40", today); ok {
+		t.Error("geçersiz tarih kabul edilmemeliydi")
+	}
+	if _, ok := ParseDue("pazartesi", today); ok {
+		t.Error("serbest metin tarih kabul edilmemeliydi")
+	}
+
+	tasks := []Task{
+		{Text: "bugünki", Due: "2026-12-17"},
+		{Text: "gecikmiş", Due: "2026-12-16"},
+		{Text: "yarınki", Due: "2026-12-18"},
+		{Text: "gelecek", Due: "2026-12-25"},
+		{Text: "tarihsiz"},
+		{Text: "bitmiş bugün", Done: true, Due: "2026-12-17"},
+	}
+	// Not: VisibleTasks gerçek "bugün"ü kullanır; sistem tarihiyle hizalamak için
+	// görevleri bugünün tarihine göre üret:
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	yesterdayStr := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
+	tasks[0].Due = todayStr
+	tasks[1].Due = yesterdayStr
+	tasks[2].Due = tomorrowStr
+	tasks[5].Due = todayStr
+	if got := VisibleTasks(tasks, 3, ""); len(got) != 2 {
+		t.Fatalf("Bugün filtresi bugün+geckmiş (bitmemiş) olmalıydı, got=%d", len(got))
+	}
+	if got := VisibleTasks(tasks, 4, ""); len(got) != 1 || got[0].Task.Text != "yarınki" {
+		t.Fatalf("Yarın filtresi yanlış: %+v", got)
+	}
+	if got := VisibleTasks(tasks, 5, ""); len(got) != 1 || got[0].Task.Text != "gecikmiş" {
+		t.Fatalf("Gecikmiş filtresi yanlış: %+v", got)
+	}
+	if s := DueSuffix(todayStr, time.Now()); !strings.Contains(s, "bugün") {
+		t.Fatalf("bugün etiketi: %q", s)
+	}
+	if s := DueSuffix(yesterdayStr, time.Now()); !strings.HasPrefix(s, " · !") {
+		t.Fatalf("gecikmiş etiketi ! ile başlamalıydı: %q", s)
+	}
+	if s := DueSuffix("", time.Now()); s != "" {
+		t.Fatalf("tarihsizde etiket olmamalıydı: %q", s)
+	}
+	// Seed'de ilk görev bugün'e due olmalı
+	seeds := SeedTasks()
+	if seeds[0].Due != todayStr {
+		t.Fatalf("seed[0] bugün due olmalıydı: %+v", seeds[0])
 	}
 }

@@ -21,6 +21,7 @@ type Task struct {
 	Done     bool   `json:"done"`
 	Priority int    `json:"priority"`
 	Created  string `json:"created"`
+	Due      string `json:"due,omitempty"` // YYYY-MM-DD veya boş (tarihsiz)
 }
 
 // SanitizeText kontrol karakterlerini (ESC, newline, tab...) boşlukla değiştirir.
@@ -42,17 +43,18 @@ func NowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
 
 func SeedTasks() []Task {
 	now := NowStr()
+	today := time.Now().Format("2006-01-02")
+	tomorrow := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
 	if i18n.LangCode() == "en" {
 		return []Task{
-			{Text: "Try the Neovim shortcuts: j / k / gg / G", Priority: 2, Created: now},
-			{Text: "Press Space to complete a task", Priority: 1, Created: now},
+			{Text: "Try the Neovim shortcuts: j / k / gg / G", Priority: 2, Created: now, Due: today},
 			{Text: "Press `?` to see all shortcuts", Created: now},
 			{Text: "dd to delete, u to undo", Done: true, Created: now},
 		}
 	}
 	return []Task{
-		{Text: "Neovim kısayollarını dene: j / k / gg / G", Priority: 2, Created: now},
-		{Text: "Space ile görevi tamamla", Priority: 1, Created: now},
+		{Text: "Neovim kısayollarını dene: j / k / gg / G", Priority: 2, Created: now, Due: today},
+		{Text: "Space ile görevi tamamla", Priority: 1, Created: now, Due: tomorrow},
 		{Text: "`?` tuşuyla tüm kısayolları gör", Created: now},
 		{Text: "dd ile sil, u ile geri al", Done: true, Created: now},
 	}
@@ -165,6 +167,11 @@ func (s *Store) loadBytes(data []byte) {
 			if t.Priority > 3 {
 				t.Priority = 3
 			}
+			if t.Due != "" {
+				if _, err := time.Parse("2006-01-02", t.Due); err != nil {
+					t.Due = ""
+				}
+			}
 			s.Tasks = append(s.Tasks, t)
 		}
 	}
@@ -217,8 +224,47 @@ type VisibleItem struct {
 	Task  *Task
 }
 
+// ParseDue: "today|bugün|tomorrow|yarın|YYYY-MM-DD" -> YYYY-MM-DD
+func ParseDue(s string, today time.Time) (string, bool) {
+	v := strings.ToLower(strings.TrimSpace(s))
+	switch v {
+	case "today", "bugün", "bugun":
+		return today.Format("2006-01-02"), true
+	case "tomorrow", "yarın", "yarin":
+		return today.AddDate(0, 0, 1).Format("2006-01-02"), true
+	}
+	if _, err := time.Parse("2006-01-02", v); err == nil {
+		return v, true
+	}
+	return "", false
+}
+
+// DueSuffix: liste görünümünde tarih etiketi (" · bugün", " · yarın", " · !20.12" gecikmiş).
+func DueSuffix(due string, today time.Time) string {
+	if due == "" {
+		return ""
+	}
+	t, err := time.Parse("2006-01-02", due)
+	if err != nil {
+		return ""
+	}
+	todayStr := today.Format("2006-01-02")
+	switch {
+	case due == todayStr:
+		return " · " + i18n.S.DueToday
+	case due == today.AddDate(0, 0, 1).Format("2006-01-02"):
+		return " · " + i18n.S.DueTomorrow
+	case due < todayStr:
+		return " · !" + t.Format("02.01")
+	default:
+		return " · " + t.Format("02.01")
+	}
+}
+
 func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 	q := i18n.Fold(query)
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
 	var out []VisibleItem
 	for i := range tasks {
 		t := &tasks[i]
@@ -226,6 +272,16 @@ func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 			continue
 		}
 		if mode == 2 && !t.Done {
+			continue
+		}
+		// Tarih görünümleri (3=Bugün/Adı geçen gün dahil gecikenler, 4=Yarın, 5=Gecikmiş): yalnızca bitmemişler
+		if mode == 3 && (t.Done || t.Due == "" || t.Due > todayStr) {
+			continue
+		}
+		if mode == 4 && (t.Done || t.Due != tomorrowStr) {
+			continue
+		}
+		if mode == 5 && (t.Done || t.Due == "" || t.Due >= todayStr) {
 			continue
 		}
 		if q != "" && !strings.Contains(i18n.Fold(t.Text), q) {
