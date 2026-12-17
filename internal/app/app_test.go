@@ -712,3 +712,30 @@ func TestCustomDateEnterViaRune(t *testing.T) {
 		t.Fatalf("görev metnine dönülmeliydi: %q", a.InputText)
 	}
 }
+
+func TestCustomDateCancelRestoresPicker(t *testing.T) {
+	s := tempStore(t)
+	weekStr := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	s.Tasks[0].Due = weekStr // Haftaya seçili başlar, dokunulmamış
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('e'))
+	a.HandleKey(Key{Type: KeyTab}) // Haftaya -> Tarih yaz…
+	a.HandleKey(Key{Type: KeyEnter})
+	if !a.InputDueCustom {
+		t.Fatal("tarih girişinde olmalıydı")
+	}
+	typeText(a, "2027-01-01")
+	a.HandleKey(Key{Type: KeyEsc})
+	if a.InputDueCustom {
+		t.Fatal("Esc tarih girişinden çıkmalıydı")
+	}
+	if a.InputDueIdx != 3 {
+		t.Fatalf("iptal Haftaya seçimine dönmeliydi, idx=%d", a.InputDueIdx)
+	}
+	a.HandleKey(Key{Type: KeyEnter})
+	if s.Tasks[0].Due != weekStr {
+		t.Fatalf("vazgeçilen tarih mevcut tarihi korumalıydı: %+v", s.Tasks[0])
+	}
+}

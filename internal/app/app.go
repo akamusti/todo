@@ -93,6 +93,8 @@ type App struct {
 	InputDueValue      string
 	InputDueError      string
 	savedDueText       []rune
+	savedDueIdx        int
+	savedDueTouched    bool
 	savedDuePos        int
 	Dashboard          bool // LazyVim açılış ekranı (start screen)
 	DashIndex          int
@@ -331,12 +333,9 @@ func (a *App) cancelCustomDate() {
 	a.InputDueCustom = false
 	a.InputDueError = ""
 	a.InputText, a.InputPos = a.savedDueText, a.savedDuePos
-	for i, o := range a.InputDueOptions {
-		if o.Value == "" {
-			a.InputDueIdx = i
-			break
-		}
-	}
+	// Seçici, özel tarihe girmeden önceki hâline döner (iptal = vazgeç).
+	a.InputDueIdx = a.savedDueIdx
+	a.InputDueTouched = a.savedDueTouched
 }
 
 // parseDueTag: metnin sonundaki @bugün/@yarın/@YYYY-MM-DD etiketini ayırır.
@@ -526,7 +525,11 @@ func (a *App) HandleInputKey(k Key) {
 			return
 		}
 		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
-			a.InputDueIdx = (a.InputDueIdx + 1) % len(a.InputDueOptions)
+			next := (a.InputDueIdx + 1) % len(a.InputDueOptions)
+			if a.InputDueOptions[next].Value == DueCustomValue {
+				a.savedDueIdx, a.savedDueTouched = a.InputDueIdx, a.InputDueTouched
+			}
+			a.InputDueIdx = next
 			a.InputDueTouched = true
 			return
 		}
@@ -535,7 +538,11 @@ func (a *App) HandleInputKey(k Key) {
 			return
 		}
 		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
-			a.InputDueIdx = (a.InputDueIdx - 1 + len(a.InputDueOptions)) % len(a.InputDueOptions)
+			next := (a.InputDueIdx - 1 + len(a.InputDueOptions)) % len(a.InputDueOptions)
+			if a.InputDueOptions[next].Value == DueCustomValue {
+				a.savedDueIdx, a.savedDueTouched = a.InputDueIdx, a.InputDueTouched
+			}
+			a.InputDueIdx = next
 			a.InputDueTouched = true
 			return
 		}
