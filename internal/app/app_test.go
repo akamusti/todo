@@ -689,3 +689,26 @@ func TestInputCustomDateFlow(t *testing.T) {
 		t.Fatalf("vazgeçilen tarih görevde olmamalıydı: %+v", s.Tasks)
 	}
 }
+
+func TestCustomDateEnterViaRune(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('i'))
+	typeText(a, "plan")
+	for i := 0; i < 4; i++ {
+		a.HandleKey(Key{Type: KeyTab})
+	}
+	a.HandleKey(Key{Type: KeyEnter}) // tarih girişine geç
+	typeText(a, "2027-01-05")
+	a.HandleKey(Key{Type: KeyRune, Rune: '\r'}) // rune yolu da onaylamalı
+	if a.InputDueCustom {
+		t.Fatal("KeyRune '\\r' özel tarihi onaylamalıydı")
+	}
+	if a.InputDueValue != "2027-01-05" {
+		t.Fatalf("değer kaydedilmeliydi: %q", a.InputDueValue)
+	}
+	if string(a.InputText) != "plan" {
+		t.Fatalf("görev metnine dönülmeliydi: %q", a.InputText)
+	}
+}

@@ -549,6 +549,10 @@ func (a *App) HandleInputKey(k Key) {
 		}
 	case KeyRune:
 		if k.Rune == '\r' || k.Rune == '\n' {
+			if a.InputDueCustom {
+				a.submitCustomDate()
+				return
+			}
 			a.SubmitInput()
 			return
 		}
