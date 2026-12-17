@@ -130,6 +130,11 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 			return parseMouseSeq(seq, release, k)
 		}
 		s := string(seq)
+		// Odak (ESC[I/O) ve bracketed-paste işaretleri olay değildir: atla.
+		switch s {
+		case "I", "O", "P", "Q", "R", "S", "200~", "201~":
+			return k.next()
+		}
 		switch {
 		case strings.HasSuffix(s, "A"):
 			return todoapp.Key{Type: todoapp.KeyUp}, true
