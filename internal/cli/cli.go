@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // todo add "..." · todo list · todo done 2 · todo rm 1 · todo (TUI)
@@ -115,7 +116,7 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 				continue
 			}
 			switch a {
-			case "active", "done", "all":
+			case "active", "done", "all", "today", "tomorrow", "overdue":
 				if seenFilter {
 					fmt.Fprintf(stderr, i18n.S.ErrFilterConflict+"\n", a)
 					return 2
@@ -126,6 +127,12 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 					mode = 1
 				case "done":
 					mode = 2
+				case "today":
+					mode = 3
+				case "tomorrow":
+					mode = 4
+				case "overdue":
+					mode = 5
 				}
 			default:
 				fmt.Fprintf(stderr, i18n.S.UnknownFilterFmt+"\n", a)
@@ -139,10 +146,11 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, i18n.S.UsageAdd)
 			return 2
 		}
-		return cliAdd(store, strings.Join(args[1:], " "), 0, stdout, stderr)
+		return cliAdd(store, strings.Join(args[1:], " "), 0, "", stdout, stderr)
 	case "add":
 		rest := args[1:]
 		prio := 0
+		due := ""
 		literal := false
 		var words []string
 		for i := 0; i < len(rest); i++ {
@@ -155,6 +163,15 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 				words = append(words, a)
 				continue
 			}
+			parseDue := func(s string) bool {
+				v, ok := storepkg.ParseDue(s, time.Now())
+				if !ok {
+					fmt.Fprintf(stderr, i18n.S.InvalidDueFmt+"\n", s)
+					return false
+				}
+				due = v
+				return true
+			}
 			parsePrio := func(s string) bool {
 				v, err := strconv.Atoi(s)
 				if err != nil || v < 0 || v > 3 {
@@ -164,7 +181,24 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 				prio = v
 				return true
 			}
-			if a == "-p" || a == "--priority" {
+			if a == "-d" || a == "--due" {
+				if i+1 >= len(rest) {
+					fmt.Fprintf(stderr, i18n.S.InvalidDueFmt+"\n", "")
+					return 2
+				}
+				if !parseDue(rest[i+1]) {
+					return 2
+				}
+				i++
+			} else if strings.HasPrefix(a, "--due=") {
+				if !parseDue(strings.TrimPrefix(a, "--due=")) {
+					return 2
+				}
+			} else if strings.HasPrefix(a, "-d") && len(a) > 2 {
+				if !parseDue(a[2:]) {
+					return 2
+				}
+			} else if a == "-p" || a == "--priority" {
 				if i+1 >= len(rest) {
 					fmt.Fprintln(stderr, i18n.S.PriorityNeeded)
 					return 2
@@ -189,7 +223,7 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, i18n.S.UsageAdd)
 			return 2
 		}
-		return cliAdd(store, strings.Join(words, " "), prio, stdout, stderr)
+		return cliAdd(store, strings.Join(words, " "), prio, due, stdout, stderr)
 	case "done", "undone":
 		nums, ok := parseNums(args[1:], stderr)
 		if !ok {
@@ -258,29 +292,24 @@ func cliList(store *storepkg.Store, mode int, out io.Writer) {
 		return
 	}
 	width := len(strconv.Itoa(len(store.Tasks)))
-	shown := 0
-	for i, t := range store.Tasks {
-		if mode == 1 && t.Done {
-			continue
-		}
-		if mode == 2 && !t.Done {
-			continue
-		}
-		shown++
+	vis := storepkg.VisibleTasks(store.Tasks, mode, "")
+	if len(vis) == 0 {
+		fmt.Fprintln(out, i18n.S.ListEmptyFilter)
+		return
+	}
+	for _, it := range vis {
+		t := it.Task
 		mark := " "
 		if t.Done {
 			mark = "✓"
 		}
 		prio := storepkg.Priorities[t.Priority]
-		line := fmt.Sprintf("%*d. [%s] %s %s", width, i+1, mark, prio, t.Text)
+		line := fmt.Sprintf("%*d. [%s] %s %s%s", width, it.Index+1, mark, prio, t.Text, storepkg.DueSuffix(t.Due, time.Now()))
 		fmt.Fprintln(out, strings.TrimRight(line, " "))
-	}
-	if shown == 0 {
-		fmt.Fprintln(out, i18n.S.ListEmptyFilter)
 	}
 }
 
-func cliAdd(store *storepkg.Store, text string, prio int, out, stderr io.Writer) int {
+func cliAdd(store *storepkg.Store, text string, prio int, due string, out, stderr io.Writer) int {
 	if prio < 0 {
 		prio = 0
 	}
@@ -292,7 +321,7 @@ func cliAdd(store *storepkg.Store, text string, prio int, out, stderr io.Writer)
 		fmt.Fprintln(stderr, i18n.S.UsageAdd)
 		return 2
 	}
-	store.Tasks = append(store.Tasks, storepkg.Task{Text: text, Priority: prio, Created: storepkg.NowStr()})
+	store.Tasks = append(store.Tasks, storepkg.Task{Text: text, Priority: prio, Created: storepkg.NowStr(), Due: due})
 	if err := store.Save(); err != nil {
 		fmt.Fprintf(stderr, i18n.S.SaveFailedFmt+"\n", err)
 		return 2

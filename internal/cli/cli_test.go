@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCLI(t *testing.T) {
@@ -272,5 +273,57 @@ func TestDashDashTerminator(t *testing.T) {
 	errb.Reset()
 	if code := Run([]string{"--file", p, "list", "--", "active"}, &out, &errb); code != 0 {
 		t.Fatalf("list -- active: code=%d err=%q", code, errb.String())
+	}
+}
+
+func TestAddWithDueAndDateFilters(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	var out, errb bytes.Buffer
+	run := func(vars ...string) (int, string, string) {
+		out.Reset()
+		errb.Reset()
+		code := Run(append([]string{"--file", p}, vars...), &out, &errb)
+		return code, out.String(), errb.String()
+	}
+	// seed yok: dosyayı boş başlat
+	st := store.NewStore(p)
+	st.Tasks = []store.Task{}
+	st.Save()
+
+	if code, _, err := run("add", "--due", "tomorrow", "yarınki iş"); code != 0 {
+		t.Fatalf("add --due tomorrow: %d %q", code, err)
+	}
+	if code, _, err := run("add", "-d", todayStr, "bugünkü iş"); code != 0 {
+		t.Fatalf("add -d tarih: %d %q", code, err)
+	}
+	if code, _, err := run("add", "tarihsiz"); code != 0 {
+		t.Fatalf("add tarihsiz: %d %q", code, err)
+	}
+	if code, _, err := run("add", "--due", "pazartesi", "x"); code != 2 {
+		t.Fatalf("geçersiz due reddedilmeliydi, code=%d err=%q", code, err)
+	}
+	st = store.NewStore(p)
+	if len(st.Tasks) != 3 || st.Tasks[0].Due != tomorrowStr || st.Tasks[1].Due != todayStr {
+		t.Fatalf("due alanları yanlış: %+v", st.Tasks)
+	}
+	// list today: sadece bugünkü (yarınki ve tarihsiz yok)
+	_, outStr, _ := run("list", "today")
+	if !strings.Contains(outStr, "bugünkü iş") || strings.Contains(outStr, "yarınki iş") || strings.Contains(outStr, "tarihsiz") {
+		t.Fatalf("list today yanlış:\n%s", outStr)
+	}
+	// list tomorrow
+	_, outStr, _ = run("list", "tomorrow")
+	if !strings.Contains(outStr, "yarınki iş") || strings.Contains(outStr, "bugünkü iş") {
+		t.Fatalf("list tomorrow yanlış:\n%s", outStr)
+	}
+	// list çıktısında tarih etiketi görünmeli
+	_, outStr, _ = run("list")
+	if !strings.Contains(outStr, "bugün") || !strings.Contains(outStr, "yarın") {
+		t.Fatalf("liste tarih etiketi taşımalıydı:\n%s", outStr)
 	}
 }
