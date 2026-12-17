@@ -432,3 +432,18 @@ func TestReaderSkipsFocusAndPasteMarkers(t *testing.T) {
 	}
 	_ = w.Close()
 }
+
+func TestWinsizeFallback(t *testing.T) {
+	if w, h := winsizeOr(winsize{Row: 0, Col: 100}, true); w != 80 || h != 24 {
+		t.Fatalf("satır=0 fallback vermeliydi: %d,%d", w, h)
+	}
+	if w, h := winsizeOr(winsize{Row: 30, Col: 0}, true); w != 80 || h != 24 {
+		t.Fatalf("sütun=0 fallback vermeliydi: %d,%d", w, h)
+	}
+	if w, h := winsizeOr(winsize{Row: 30, Col: 100}, true); w != 100 || h != 30 {
+		t.Fatalf("normal boyut korunmalıydı: %d,%d", w, h)
+	}
+	if w, h := winsizeOr(winsize{}, false); w != 80 || h != 24 {
+		t.Fatalf("ioctl başarısızsa fallback: %d,%d", w, h)
+	}
+}

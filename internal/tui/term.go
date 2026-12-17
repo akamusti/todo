@@ -25,7 +25,12 @@ func ioctl(fd uintptr, req uintptr, arg unsafe.Pointer) bool {
 
 func getWinsize() (int, int) {
 	ws := winsize{}
-	if ioctl(os.Stdout.Fd(), syscall.TIOCGWINSZ, unsafe.Pointer(&ws)) && ws.Col > 0 {
+	ok := ioctl(os.Stdout.Fd(), syscall.TIOCGWINSZ, unsafe.Pointer(&ws))
+	return winsizeOr(ws, ok)
+}
+
+func winsizeOr(ws winsize, ok bool) (int, int) {
+	if ok && ws.Col > 0 && ws.Row > 0 {
 		return int(ws.Col), int(ws.Row)
 	}
 	return 80, 24
