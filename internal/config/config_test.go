@@ -48,3 +48,16 @@ func TestCorruptConfigBackedUp(t *testing.T) {
 		t.Fatalf("var olan .bak ezilmemeliydi: %q", bak)
 	}
 }
+
+func TestLoadToleratesBOM(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	data := append([]byte{0xEF, 0xBB, 0xBF}, []byte(`{"lang":"en","theme":"day"}`)...)
+	if err := os.WriteFile(p, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", p)
+	c := Load()
+	if c.Lang != "en" || c.Theme != "day" {
+		t.Fatalf("BOM'lu config okunmalıydı: %+v", c)
+	}
+}

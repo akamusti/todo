@@ -206,3 +206,16 @@ func TestExternalChangeDetectedOnSave(t *testing.T) {
 		t.Fatalf("reload sonrası kayıt çalışmalıydı: %v", err)
 	}
 }
+
+func TestLoadToleratesBOM(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	data := append([]byte{0xEF, 0xBB, 0xBF}, []byte(`[{"text":"bomlu görev","done":false,"priority":1,"created":""}]`)...)
+	if err := os.WriteFile(p, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := NewStore(p)
+	if len(s.Tasks) != 1 || s.Tasks[0].Text != "bomlu görev" {
+		t.Fatalf("BOM'lu dosya okunmalıydı: %+v", s.Tasks)
+	}
+}

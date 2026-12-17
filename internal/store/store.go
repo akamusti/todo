@@ -134,6 +134,7 @@ func (s *Store) Load() {
 func (s *Store) loadBytes(data []byte) {
 	h := sha256.Sum256(data)
 	s.loadedHash = h[:]
+	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF}) // UTF-8 BOM (Windows editörleri)
 	var raw []Task
 	if err := json.Unmarshal(data, &raw); err != nil {
 		s.Tasks = []Task{}

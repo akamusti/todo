@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
 	"github.com/akamusti/todo/internal/i18n"
 	"os"
@@ -35,6 +36,7 @@ func Load() Config {
 	path := ConfigPath()
 	if data, err := os.ReadFile(path); err == nil {
 		var raw Config
+		data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
 		if json.Unmarshal(data, &raw) != nil {
 			// Bozuk config'i ilk kayıtta ezmeden önce yedekle (varsa ezme).
 			bak := path + ".bak"
