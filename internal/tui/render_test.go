@@ -469,3 +469,17 @@ func TestWheelInModalStates(t *testing.T) {
 		t.Fatalf("input metni kirlenmemeliydi: %q", a.InputText)
 	}
 }
+
+func TestTinyClassicDashboardShowsItems(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s) // dashboard açık, klasik düzene düşecek boyutta
+	out := render(a, 40, 10)
+	if !strings.Contains(out, "Görevleri aç") {
+		t.Fatal("40x10'da dashboard menüsü ilk öğesi görünmeliydi")
+	}
+	a.DashIndex = 7 // Çıkış seçili: pencere onu göstermeli
+	out = render(a, 50, 14)
+	if !strings.Contains(out, "Çıkış") {
+		t.Fatal("seçili öğe (Çıkış) küçük pencerede de görünmeliydi")
+	}
+}

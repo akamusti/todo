@@ -577,8 +577,15 @@ func renderClassic(app *todoapp.App, w, h int) string {
 			tabs.WriteString("  " + name + "  ")
 		}
 	}
-	put(boxY+2, boxX+2, theme.TH.Muted+tabs.String()+theme.Reset)
+	// Küçük kutuda sekmeler+istatistik satırını atla, içerik öne gelsin.
+	compact := boxH < 12
+	if !compact {
+		put(boxY+2, boxX+2, theme.TH.Muted+tabs.String()+theme.Reset)
+	}
 	listY0 := boxY + 4
+	if compact {
+		listY0 = boxY + 2
+	}
 	page := boxY + boxH - 3 - listY0
 	if page < 1 {
 		page = 1
@@ -595,12 +602,34 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	if app.Dashboard {
 		// Küçük terminalde de dashboard menüsü görünür olsun
 		// (Ctrl++ ile küçülen pencerede j/k görünmez menüyü kaydırmasın).
-		put(listY0, boxX+3, theme.TH.Muted+fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)+theme.Reset)
-		for i, it := range todoapp.DashboardItems() {
-			yy := listY0 + 2 + i
-			if yy >= boxY+boxH-2 {
-				break
+		// Sığmayan öğeler seçili öğeyi gösterecek pencerede kayar.
+		menuY := listY0
+		if !compact {
+			put(listY0, boxX+3, theme.TH.Muted+fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)+theme.Reset)
+			menuY = listY0 + 2
+		}
+		items := todoapp.DashboardItems()
+		avail := (boxY + boxH - 2) - menuY
+		if avail < 1 {
+			avail = 1
+		}
+		if avail > len(items) {
+			avail = len(items)
+		}
+		start := 0
+		if app.DashIndex >= avail {
+			start = app.DashIndex - avail + 1
+		}
+		if start+avail > len(items) {
+			start = len(items) - avail
+			if start < 0 {
+				start = 0
 			}
+		}
+		for vi := 0; vi < avail; vi++ {
+			i := start + vi
+			it := items[i]
+			yy := menuY + vi
 			if i == app.DashIndex {
 				put(yy, boxX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+it.Label+"  "+it.Hint, innerW)+theme.Reset)
 			} else {
