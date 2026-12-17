@@ -106,6 +106,24 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 		fw = w - 8
 	}
 	ix, iy, iw, _ := floatBox(c, w, h, fw, 7, theme.TH.Blue, title)
+	// Son tarih seçicisi (Tab ile değişir) — sözdizimi bilmeden de seçilebilir.
+	if len(app.InputDueOptions) > 0 {
+		x := ix + 1
+		c.put(iy, x, theme.TH.Muted+theme.Bold+i18n.S.DueLabel+theme.Reset)
+		x += dispLen(i18n.S.DueLabel)
+		for i, o := range app.InputDueOptions {
+			seg := " " + o.Label + " "
+			if x+dispLen(seg) > ix+iw-1 {
+				break
+			}
+			if i == app.InputDueIdx {
+				c.put(iy, x, theme.TH.SelBg+theme.TH.Fg+theme.Bold+seg+theme.Reset)
+			} else {
+				c.put(iy, x, theme.TH.Muted+seg+theme.Reset)
+			}
+			x += dispLen(seg)
+		}
+	}
 	c.put(iy+1, ix+1, theme.TH.Blue+theme.Bold+"› "+theme.Reset)
 	seg, cur := windowText(app.InputText, app.InputPos, iw-4)
 	c.put(iy+1, ix+3, theme.TH.Fg+seg+theme.Reset)

@@ -50,6 +50,12 @@ type Key struct {
 	Button int // mouse: 0 sol, 1 orta, 2 sağ
 }
 
+// DueOption: ekleme/düzenleme popup'ındaki tarih seçeneği.
+type DueOption struct {
+	Label string
+	Value string // YYYY-MM-DD veya "" (yok)
+}
+
 type App struct {
 	Store              *store.Store
 	Cursor             int // görünen listedeki index
@@ -76,7 +82,10 @@ type App struct {
 	PaletteIndex       int
 	UndoStack          [][]store.Task
 	Quit               bool
-	TermHeight         int  // sayfa hesabı için (0 ise 24 sayılır)
+	TermHeight         int // sayfa hesabı için (0 ise 24 sayılır)
+	InputDueIdx        int
+	InputDueTouched    bool
+	InputDueOptions    []DueOption
 	Dashboard          bool // LazyVim açılış ekranı (start screen)
 	DashIndex          int
 }
@@ -257,6 +266,31 @@ func (a *App) StartInput(mode, initial string) {
 	a.InputText = []rune(initial)
 	a.InputPos = len(a.InputText)
 	a.AddBelowIdx, a.AddAbove = -1, false
+	// Tarih seçici seçenekleri: Yok / Bugün / Yarın / Haftaya (+ düzenlemede mevcut özel tarih)
+	nowT := time.Now()
+	todayStr := nowT.Format("2006-01-02")
+	opts := []DueOption{
+		{i18n.S.DueNone, ""},
+		{i18n.S.DueToday, todayStr},
+		{i18n.S.DueTomorrow, nowT.AddDate(0, 0, 1).Format("2006-01-02")},
+		{i18n.S.DueWeek, nowT.AddDate(0, 0, 7).Format("2006-01-02")},
+	}
+	a.InputDueIdx, a.InputDueTouched = 0, false
+	if mode == "edit" {
+		if cur, ok := a.Current(); ok && cur.Task.Due != "" {
+			matched := false
+			for i, o := range opts {
+				if o.Value == cur.Task.Due {
+					a.InputDueIdx = i
+					matched = true
+				}
+			}
+			if !matched {
+				opts = append([]DueOption{{Label: cur.Task.Due, Value: cur.Task.Due}}, opts...)
+			}
+		}
+	}
+	a.InputDueOptions = opts
 	if mode == "add" {
 		if cur, ok := a.Current(); ok {
 			a.AddBelowIdx = cur.Index
@@ -319,7 +353,11 @@ func (a *App) SubmitInput() {
 		}
 		a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
-		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr(), Due: tagDue}
+		dueVal := tagDue
+		if !hasTag && len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
+			dueVal = a.InputDueOptions[a.InputDueIdx].Value
+		}
+		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr(), Due: dueVal}
 		if !a.saveOK() {
 			return
 		}
@@ -341,6 +379,8 @@ func (a *App) SubmitInput() {
 			cur.Task.Text = text
 			if hasTag {
 				cur.Task.Due = tagDue
+			} else if a.InputDueTouched && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
+				cur.Task.Due = a.InputDueOptions[a.InputDueIdx].Value
 			}
 			if !a.saveOK() {
 				return
@@ -417,6 +457,18 @@ func (a *App) HandleInputKey(k Key) {
 	case KeyDown:
 		if a.InputMode == "search" {
 			a.MoveCursor(1)
+			return
+		}
+	case KeyTab:
+		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
+			a.InputDueIdx = (a.InputDueIdx + 1) % len(a.InputDueOptions)
+			a.InputDueTouched = true
+			return
+		}
+	case KeyBacktab:
+		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
+			a.InputDueIdx = (a.InputDueIdx - 1 + len(a.InputDueOptions)) % len(a.InputDueOptions)
+			a.InputDueTouched = true
 			return
 		}
 	case KeyLeft:

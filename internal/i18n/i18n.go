@@ -38,6 +38,9 @@ type Strings struct {
 	ErrExternalChange string
 	DueToday          string
 	DueTomorrow       string
+	DueWeek           string
+	DueNone           string
+	DueLabel          string
 	InvalidDueFmt     string
 
 	// App mesajları
@@ -119,6 +122,7 @@ type Strings struct {
 	PALToggle    string
 	PALDelete    string
 	PALPriority  string
+	PALSetDue    string
 	PALFilterPre string
 	PALTop       string
 	PALBottom    string
@@ -186,6 +190,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	ErrExternalChange: "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
 	DueToday:          "bugün",
 	DueTomorrow:       "yarın",
+	DueWeek:           "Haftaya",
+	DueNone:           "Yok",
+	DueLabel:          "Son tarih: ",
 	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
 	MsgDone:         "Tamamlandı ✓",
@@ -234,7 +241,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 
 	InputNewTitle:  "+ Yeni görev",
 	InputEditTitle: "✎ Görevi düzenle",
-	InputHint:      "Enter kaydet · Esc iptal · Ctrl-U satırı sil",
+	InputHint:      "Enter kaydet · Esc iptal · Tab son tarih · Ctrl-U sil",
 	SearchTitle:    "/ Ara",
 	ConfirmTitle:   "⚠ Sil?",
 	ConfirmText:    "Bu görev silinsin mi?",
@@ -262,6 +269,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 		",                         ayarlar",
 		"?                         bu yardım",
 		"@bugün / @yarın / @2026-12-20   sona yaz: son tarih",
+		"Tab (eklerken)              son tarih seçimi",
 		"q / Ctrl-C                çıkış",
 	},
 	WK1Title:         "Hareket",
@@ -283,6 +291,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	PALToggle:    "Tamamla / geri al",
 	PALDelete:    "Görevi sil…",
 	PALPriority:  "Önceliği değiştir",
+	PALSetDue:    "Son tarih seç…",
 	PALFilterPre: "Filtre: ",
 	PALTop:       "En üste git",
 	PALBottom:    "En alta git",
@@ -349,6 +358,9 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	ErrExternalChange: "file was changed by another program (data reloaded)",
 	DueToday:          "today",
 	DueTomorrow:       "tomorrow",
+	DueWeek:           "In a week",
+	DueNone:           "None",
+	DueLabel:          "Due: ",
 	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
 	MsgDone:         "Completed ✓",
@@ -397,7 +409,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 
 	InputNewTitle:  "+ New task",
 	InputEditTitle: "✎ Edit task",
-	InputHint:      "Enter save · Esc cancel · Ctrl-U clear line",
+	InputHint:      "Enter save · Esc cancel · Tab due date · Ctrl-U clear",
 	SearchTitle:    "/ Search",
 	ConfirmTitle:   "⚠ Delete?",
 	ConfirmText:    "Delete this task?",
@@ -425,6 +437,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 		",                         settings",
 		"?                         this help",
 		"@today / @tomorrow / @2026-12-20  at end: due date",
+		"Tab (while adding)          choose due date",
 		"q / Ctrl-C                quit",
 	},
 	WK1Title:         "Motion",
@@ -446,6 +459,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	PALToggle:    "Toggle done",
 	PALDelete:    "Delete task…",
 	PALPriority:  "Cycle priority",
+	PALSetDue:    "Set due date…",
 	PALFilterPre: "Filter: ",
 	PALTop:       "Go to top",
 	PALBottom:    "Go to bottom",

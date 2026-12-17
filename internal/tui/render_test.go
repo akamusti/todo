@@ -511,3 +511,23 @@ func TestRenderShowsDueSuffix(t *testing.T) {
 		t.Fatal("bugün etiketi görünmeliydi")
 	}
 }
+
+func TestInputFloatShowsDuePicker(t *testing.T) {
+	if theme.TH.SelBg == "" {
+		t.Skip("NO_COLOR ortamında arka plan yok")
+	}
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.StartInput("add", "deneme")
+	out := render(a, 110, 28)
+	if !strings.Contains(out, i18n.S.DueLabel) {
+		t.Fatal("popup'ta son tarih seçicisi etiketi olmalıydı")
+	}
+	a.HandleKey(todoapp.Key{Type: todoapp.KeyTab}) // Bugün seçili
+	out = render(a, 110, 28)
+	want := theme.TH.SelBg + theme.TH.Fg + theme.Bold + " " + i18n.S.DueToday + " "
+	if !strings.Contains(out, want) {
+		t.Fatal("Tab sonrası Bugün seçili görünmeliydi")
+	}
+}

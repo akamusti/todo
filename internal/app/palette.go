@@ -21,6 +21,7 @@ func allPaletteActions() []PaletteAction {
 		{i18n.S.PALToggle, "Space", "toggle"},
 		{i18n.S.PALDelete, "dd", "delete"},
 		{i18n.S.PALPriority, "p", "priority"},
+		{i18n.S.PALSetDue, "e", "setdue"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[0], "Tab", "filter0"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[1], "Tab", "filter1"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[2], "Tab", "filter2"},
@@ -133,6 +134,13 @@ func (a *App) ExecutePalette(id string) {
 		}
 	case "priority":
 		a.CyclePriority()
+	case "setdue":
+		// Düzenleme popup'ını açar; tarih Tab ile seçilir (mevcut tarih önceden seçili).
+		if cur, ok := a.Current(); ok {
+			a.StartInput("edit", cur.Task.Text)
+		} else {
+			a.StartInput("add", "")
+		}
 	case "filter0", "filter1", "filter2", "filter3", "filter4", "filter5":
 		a.FilterMode = int(id[len(id)-1] - '0')
 		a.Cursor, a.Offset = 0, 0

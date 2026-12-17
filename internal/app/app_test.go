@@ -581,3 +581,47 @@ func TestDueTagCanClearDate(t *testing.T) {
 		t.Fatalf("@none ile eklenen görev tarihsiz olmalıydı: %+v", s.Tasks)
 	}
 }
+
+func TestInputDuePicker(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+
+	// Eklerken Tab ile Bugün seç
+	a.HandleKey(keyR('i'))
+	typeText(a, "rapor")
+	a.HandleKey(Key{Type: KeyTab}) // Yok -> Bugün
+	typeText(a, " bitir")
+	a.HandleKey(Key{Type: KeyEnter})
+	found := false
+	for _, task := range s.Tasks {
+		if task.Text == "rapor bitir" && task.Due == todayStr {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("Tab ile Bugün seçilmeliydi: %+v", s.Tasks)
+	}
+
+	// Düzenlemede mevcut tarih önden seçili gelir; dokunmadan Enter mevcut tarihi korur
+	s.Tasks[1].Due = "2027-01-05"
+	s.Save()
+	a.Cursor = 1
+	a.HandleKey(keyR('e'))
+	a.HandleKey(Key{Type: KeyEnter})
+	if s.Tasks[1].Due != "2027-01-05" {
+		t.Fatalf("dokunulmayan düzenleme tarihi korumalıydı: %+v", s.Tasks[1])
+	}
+
+	// Editörde Tab ile Yarın'a geçip kaydetme
+	a.HandleKey(keyR('e'))         // idx: özel tarih (2027-01-05) olmalı
+	a.HandleKey(Key{Type: KeyTab}) // özel -> Yok
+	a.HandleKey(Key{Type: KeyTab}) // Yok -> Bugün
+	a.HandleKey(Key{Type: KeyTab}) // Bugün -> Yarın
+	a.HandleKey(Key{Type: KeyEnter})
+	if s.Tasks[1].Due != tomorrowStr {
+		t.Fatalf("Tab ile Yarın seçilmeliydi: %+v", s.Tasks[1])
+	}
+}
