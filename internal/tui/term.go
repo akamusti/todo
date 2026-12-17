@@ -294,14 +294,29 @@ func parseMouseSeq(seq []byte, release bool, k *keyReader) (todoapp.Key, bool) {
 // handleMouse: tıklama/tekerlek olaylarını uygulama eylemine çevirir.
 func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 	switch k.Type {
-	case todoapp.KeyWheelDown:
-		for i := 0; i < 3; i++ {
-			a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: 'j'})
-		}
-		return
-	case todoapp.KeyWheelUp:
-		for i := 0; i < 3; i++ {
-			a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: 'k'})
+	case todoapp.KeyWheelDown, todoapp.KeyWheelUp:
+		down := k.Type == todoapp.KeyWheelDown
+		switch {
+		case a.InputMode != "":
+			return // yazarken tekerlek metni kirletmesin
+		case a.PaletteOpen:
+			kt := todoapp.KeyDown
+			if !down {
+				kt = todoapp.KeyUp
+			}
+			for i := 0; i < 3; i++ {
+				a.HandleKey(todoapp.Key{Type: kt})
+			}
+		case a.ShowHelp || a.ShowWhichKey || a.ConfirmDelete:
+			return // modal popup'larda tekerlek yok sayılır
+		default:
+			r := 'j'
+			if !down {
+				r = 'k'
+			}
+			for i := 0; i < 3; i++ {
+				a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: r})
+			}
 		}
 		return
 	case todoapp.KeyMousePress:

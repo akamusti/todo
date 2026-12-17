@@ -447,3 +447,25 @@ func TestWinsizeFallback(t *testing.T) {
 		t.Fatalf("ioctl başarısızsa fallback: %d,%d", w, h)
 	}
 }
+
+func TestWheelInModalStates(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	// Palet açıkken: tekerlek sorguya yazmamalı, seçimde gezmeli
+	a.OpenPalette()
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyWheelDown}, 110, 28)
+	if len(a.PaletteQuery) != 0 {
+		t.Fatalf("palet sorgusu kirlenmemeliydi: %q", a.PaletteQuery)
+	}
+	if a.PaletteIndex != 3 {
+		t.Fatalf("palet seçimi 3 adım ilerlemeliydi, idx=%d", a.PaletteIndex)
+	}
+	// Input açıkken: tekerlek yok sayılmalı
+	a.PaletteOpen = false
+	a.StartInput("add", "")
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyWheelDown}, 110, 28)
+	if len(a.InputText) != 0 {
+		t.Fatalf("input metni kirlenmemeliydi: %q", a.InputText)
+	}
+}
