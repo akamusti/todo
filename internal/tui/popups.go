@@ -202,7 +202,7 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 		act := acts[idx]
 		yy := iy + 2 + i
 		if idx == app.PaletteIndex {
-			c.put(yy, ix+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight("› "+act.Title, iw-9)+theme.Reset)
+			c.put(yy, ix+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+act.Title, iw-9)+theme.Reset)
 			c.put(yy, ix+iw-8, theme.TH.Cyan+act.Hint+theme.Reset)
 		} else {
 			c.put(yy, ix+1, theme.TH.Fg+"  "+act.Title+theme.Reset)
@@ -294,7 +294,7 @@ func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
 		val := r[1]
 		if i == app.SettingsIndex {
 			line := padRight("› "+r[0], iw-dispLen(val)-4) + val
-			c.put(yy, ix+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, iw-2)+theme.Reset)
+			c.put(yy, ix+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, iw-2)+theme.Reset)
 		} else {
 			c.put(yy, ix+1, theme.TH.Fg+label+theme.Reset)
 			if val != "" {

@@ -226,7 +226,7 @@ func drawTabline(c *canvas, app *todoapp.App, w int) {
 	for i, name := range i18n.S.Modes {
 		label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
 		if i == app.FilterMode {
-			c.put(0, x, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight(label, dispLen(label)+2)+theme.Reset)
+			c.put(0, x, theme.TH.SelBg+theme.TH.Blue+theme.Bold+padRight(label, dispLen(label)+2)+theme.Reset)
 		} else {
 			c.put(0, x, theme.TH.BgDarkBg+theme.TH.Muted+padRight(label, dispLen(label)+2)+theme.Reset)
 		}
@@ -266,7 +266,8 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 		cs := fmt.Sprintf("%d", cnt[i])
 		full := padRight(line, sideW-1-dispLen(cs)) + cs
 		if i == app.FilterMode {
-			c.put(row, 0, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight(" "+disp(full, sideW-1), sideW)+theme.Reset)
+			c.put(row, 0, theme.TH.BlueBg+theme.TH.Black+"●"+theme.Reset)
+			c.put(row, 1, theme.TH.SelBg+theme.TH.Blue+theme.Bold+padRight(full, sideW-1)+theme.Reset)
 		} else {
 			c.put(row, 1, theme.TH.Fg+disp(full, sideW-1)+theme.Reset)
 		}
@@ -334,7 +335,7 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 			if y == top+2 || y == top+3 {
 				continue
 			}
-			c.put(y, mainX+2, theme.TH.Border+"~"+theme.Reset)
+			c.put(y, mainX+3, theme.TH.Border+"~"+theme.Reset)
 		}
 		return
 	}
@@ -342,7 +343,7 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 		pos := app.Offset + r
 		if pos >= len(vis) {
 			// sonrasındaki boş satırlar
-			c.put(top+r, mainX+2, theme.TH.Border+"~"+theme.Reset)
+			c.put(top+r, mainX+3, theme.TH.Border+"~"+theme.Reset)
 			continue
 		}
 		t := vis[pos].Task
@@ -366,25 +367,27 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 				prioColor = theme.TH.Blue
 			}
 		}
-		textW := mainW - 11
+		textW := mainW - 12
 		text := disp(t.Text, textW)
 		if selected {
+			// LazyVim'deki gibi: solda parlak aksan çubuğu, satır genelinde seçim zemini.
+			c.put(y, mainX, theme.TH.BlueBg+theme.TH.Black+"●"+theme.Reset)
 			line := num + checkbox + " " + prio + " " + text
-			c.put(y, mainX, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, mainW)+theme.Reset)
+			c.put(y, mainX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, mainW-1)+theme.Reset)
 		} else if t.Done {
-			c.put(y, mainX, theme.TH.Muted+num+theme.Reset)
-			c.put(y, mainX+4, theme.TH.Green+checkbox+" "+theme.Reset)
-			c.put(y, mainX+6, prioColor+prio+" "+theme.Reset)
-			c.put(y, mainX+8, theme.TH.Muted+theme.Strike+text+theme.Reset)
+			c.put(y, mainX+1, theme.TH.Muted+num+theme.Reset)
+			c.put(y, mainX+5, theme.TH.Green+checkbox+" "+theme.Reset)
+			c.put(y, mainX+7, prioColor+prio+" "+theme.Reset)
+			c.put(y, mainX+9, theme.TH.Muted+theme.Strike+text+theme.Reset)
 		} else {
-			c.put(y, mainX, theme.TH.Muted+num+theme.Reset)
-			c.put(y, mainX+4, theme.TH.Blue+checkbox+" "+theme.Reset)
+			c.put(y, mainX+1, theme.TH.Muted+num+theme.Reset)
+			c.put(y, mainX+5, theme.TH.Blue+checkbox+" "+theme.Reset)
 			style := ""
 			if prioColor != theme.TH.Fg {
 				style = prioColor + theme.Bold
 			}
-			c.put(y, mainX+6, style+prio+" "+theme.Reset)
-			c.put(y, mainX+8, theme.TH.Fg+text+theme.Reset)
+			c.put(y, mainX+7, style+prio+" "+theme.Reset)
+			c.put(y, mainX+9, theme.TH.Fg+text+theme.Reset)
 		}
 	}
 }
@@ -452,7 +455,7 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 		label := "  " + it.Label
 		line := padRight(label, menuW-dispLen(it.Hint)-2) + it.Hint
 		if sel {
-			c.put(y+i, mx, theme.TH.TabBg+theme.TH.Blue+theme.Bold+padRight("› "+disp(line, menuW-1), menuW)+theme.Reset)
+			c.put(y+i, mx, theme.TH.SelBg+theme.TH.Blue+theme.Bold+padRight("› "+disp(line, menuW-1), menuW)+theme.Reset)
 		} else {
 			c.put(y+i, mx, theme.TH.Fg+"  "+disp(line, menuW-2)+theme.Reset)
 		}
@@ -592,7 +595,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 				break
 			}
 			if i == app.DashIndex {
-				put(yy, boxX+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight("› "+it.Label+"  "+it.Hint, innerW)+theme.Reset)
+				put(yy, boxX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+it.Label+"  "+it.Hint, innerW)+theme.Reset)
 			} else {
 				put(yy, boxX+3, theme.TH.Fg+disp(it.Label+"  "+it.Hint, innerW-2)+theme.Reset)
 			}
@@ -616,7 +619,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 			}
 			line := fmt.Sprintf(" %s %s %s", checkbox, prio, t.Text)
 			if pos == app.Cursor {
-				put(listY0+r, boxX+1, theme.TH.TabBg+theme.TH.Fg+theme.Bold+padRight(line, innerW)+theme.Reset)
+				put(listY0+r, boxX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, innerW)+theme.Reset)
 			} else if t.Done {
 				put(listY0+r, boxX+1, theme.TH.Muted+theme.Strike+disp(line, innerW)+theme.Reset)
 			} else {

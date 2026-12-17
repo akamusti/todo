@@ -381,3 +381,19 @@ func TestHandleMouseClicks(t *testing.T) {
 		t.Fatalf("sidebar tıklaması filtreyi Bitti yapmalıydı, %d", a.FilterMode)
 	}
 }
+
+func TestSelectedRowAccentBar(t *testing.T) {
+	if theme.TH.SelBg == "" || theme.TH.BlueBg == "" {
+		t.Skip("NO_COLOR ortamında seçim rengi yok")
+	}
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	out := render(a, 110, 28)
+	if !strings.Contains(out, theme.TH.BlueBg+theme.TH.Black+"●") {
+		t.Fatal("seçili satırda parlak aksan çubuğu (●) olmalıydı")
+	}
+	if !strings.Contains(out, theme.TH.SelBg+theme.TH.Fg+theme.Bold) {
+		t.Fatal("seçili görev satırı SelBg zemini taşımalıydı")
+	}
+}
