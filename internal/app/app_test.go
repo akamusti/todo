@@ -625,3 +625,67 @@ func TestInputDuePicker(t *testing.T) {
 		t.Fatalf("Tab ile Yarın seçilmeliydi: %+v", s.Tasks[1])
 	}
 }
+
+func TestInputCustomDateFlow(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+
+	a.HandleKey(keyR('i'))
+	typeText(a, "is")
+	// Yok -> Bugün -> Yarın -> Haftaya -> Tarih yaz…
+	for i := 0; i < 4; i++ {
+		a.HandleKey(Key{Type: KeyTab})
+	}
+	a.HandleKey(Key{Type: KeyEnter}) // tarih girişine geç
+	if !a.InputDueCustom {
+		t.Fatal("özel tarih giriş modu açılmalıydı")
+	}
+	typeText(a, "pazartesi")
+	a.HandleKey(Key{Type: KeyEnter}) // geçersiz: kalmalı
+	if !a.InputDueCustom || a.InputDueError == "" {
+		t.Fatalf("geçersiz tarih reddedilmeliydi: custom=%v err=%q", a.InputDueCustom, a.InputDueError)
+	}
+	a.HandleKey(Key{Type: KeyCtrlU})
+	typeText(a, "2027-1-5")
+	a.HandleKey(Key{Type: KeyEnter}) // onayla, görev metnine dön
+	if a.InputDueCustom {
+		t.Fatal("onay sonrası görev girişine dönülmeliydi")
+	}
+	typeText(a, " bitir")
+	a.HandleKey(Key{Type: KeyEnter})
+	found := false
+	for _, task := range s.Tasks {
+		if task.Text == "is bitir" && task.Due == "2027-01-05" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("özel tarih kaydedilmeliydi: %+v", s.Tasks)
+	}
+
+	// Esc ile tarih girişinden vazgeçince seçim Yok'a döner, görev tarihsiz eklenir
+	a.HandleKey(keyR('i'))
+	for i := 0; i < 4; i++ {
+		a.HandleKey(Key{Type: KeyTab})
+	}
+	a.HandleKey(Key{Type: KeyEnter})
+	typeText(a, "2027-01-01")
+	a.HandleKey(Key{Type: KeyEsc})
+	if a.InputDueCustom {
+		t.Fatal("Esc tarih girişini iptal etmeliydi")
+	}
+	typeText(a, "vazgeçilen")
+	a.HandleKey(Key{Type: KeyEnter})
+	found = false
+	for _, task := range s.Tasks {
+		if task.Text == "vazgeçilen" && task.Due == "" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("vazgeçilen tarih görevde olmamalıydı: %+v", s.Tasks)
+	}
+}

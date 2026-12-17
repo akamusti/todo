@@ -41,6 +41,9 @@ type Strings struct {
 	DueWeek           string
 	DueNone           string
 	DueLabel          string
+	DueCustom         string
+	DueCustomPrompt   string
+	DueCustomHint     string
 	InvalidDueFmt     string
 
 	// App mesajları
@@ -193,6 +196,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	DueWeek:           "Haftaya",
 	DueNone:           "Yok",
 	DueLabel:          "Son tarih: ",
+	DueCustom:         "Tarih yaz…",
+	DueCustomPrompt:   "Tarih (2026-12-31): ",
+	DueCustomHint:     "Enter: onayla · Esc: vazgeç",
 	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
 	MsgDone:         "Tamamlandı ✓",
@@ -361,6 +367,9 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	DueWeek:           "In a week",
 	DueNone:           "None",
 	DueLabel:          "Due: ",
+	DueCustom:         "Custom date…",
+	DueCustomPrompt:   "Date (2026-12-31): ",
+	DueCustomHint:     "Enter: confirm · Esc: cancel",
 	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
 	MsgDone:         "Completed ✓",

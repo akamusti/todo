@@ -50,6 +50,9 @@ type Key struct {
 	Button int // mouse: 0 sol, 1 orta, 2 sağ
 }
 
+// DueCustomValue: seçicide "Tarih yaz…" öğesinin işaret değeri (gerçek tarih değil).
+const DueCustomValue = "\x00custom"
+
 // DueOption: ekleme/düzenleme popup'ındaki tarih seçeneği.
 type DueOption struct {
 	Label string
@@ -86,6 +89,11 @@ type App struct {
 	InputDueIdx        int
 	InputDueTouched    bool
 	InputDueOptions    []DueOption
+	InputDueCustom     bool
+	InputDueValue      string
+	InputDueError      string
+	savedDueText       []rune
+	savedDuePos        int
 	Dashboard          bool // LazyVim açılış ekranı (start screen)
 	DashIndex          int
 }
@@ -274,8 +282,11 @@ func (a *App) StartInput(mode, initial string) {
 		{i18n.S.DueToday, todayStr},
 		{i18n.S.DueTomorrow, nowT.AddDate(0, 0, 1).Format("2006-01-02")},
 		{i18n.S.DueWeek, nowT.AddDate(0, 0, 7).Format("2006-01-02")},
+		{i18n.S.DueCustom, DueCustomValue},
 	}
 	a.InputDueIdx, a.InputDueTouched = 0, false
+	a.InputDueCustom, a.InputDueValue, a.InputDueError = false, "", ""
+	a.savedDueText, a.savedDuePos = nil, 0
 	if mode == "edit" {
 		if cur, ok := a.Current(); ok && cur.Task.Due != "" {
 			matched := false
@@ -299,6 +310,35 @@ func (a *App) StartInput(mode, initial string) {
 	a.Say("")
 }
 
+func (a *App) pickerIsCustom() bool {
+	return len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) &&
+		a.InputDueOptions[a.InputDueIdx].Value == DueCustomValue
+}
+
+func (a *App) submitCustomDate() {
+	v, ok := store.ParseDue(string(a.InputText), time.Now())
+	if !ok {
+		a.InputDueError = fmt.Sprintf(i18n.S.InvalidDueFmt, strings.TrimSpace(string(a.InputText)))
+		return
+	}
+	a.InputDueValue = v
+	a.InputDueCustom = false
+	a.InputDueError = ""
+	a.InputText, a.InputPos = a.savedDueText, a.savedDuePos
+}
+
+func (a *App) cancelCustomDate() {
+	a.InputDueCustom = false
+	a.InputDueError = ""
+	a.InputText, a.InputPos = a.savedDueText, a.savedDuePos
+	for i, o := range a.InputDueOptions {
+		if o.Value == "" {
+			a.InputDueIdx = i
+			break
+		}
+	}
+}
+
 // parseDueTag: metnin sonundaki @bugün/@yarın/@YYYY-MM-DD etiketini ayırır.
 func parseDueTag(text string) (string, string, bool) {
 	fields := strings.Fields(text)
@@ -319,18 +359,28 @@ func parseDueTag(text string) (string, string, bool) {
 }
 
 func (a *App) SubmitInput() {
-	text := strings.TrimSpace(string(a.InputText))
+	rawText := strings.TrimSpace(string(a.InputText))
 	mode := a.InputMode
-	a.InputMode = ""
 	if mode == "search" {
-		if text != "" {
-			a.Query = text
+		a.InputMode = ""
+		if rawText != "" {
+			a.Query = rawText
 			a.Cursor = 0
-			a.Say(fmt.Sprintf(i18n.S.MsgSearchFmt, text))
+			a.Say(fmt.Sprintf(i18n.S.MsgSearchFmt, rawText))
 		}
 		return
 	}
-	text, tagDue, hasTag := parseDueTag(text)
+	text, tagDue, hasTag := parseDueTag(rawText)
+	// Tarih yaz… seçili ve tarih girilmediyse önce tarih girişine geç.
+	if !hasTag && a.InputDueValue == "" && a.pickerIsCustom() {
+		a.savedDueText = append([]rune(nil), a.InputText...)
+		a.savedDuePos = a.InputPos
+		a.InputText, a.InputPos = nil, 0
+		a.InputDueCustom = true
+		a.InputDueError = ""
+		return
+	}
+	a.InputMode = ""
 	if strings.TrimSpace(text) == "" {
 		a.Say(i18n.S.MsgEmptyTask)
 		return
@@ -354,7 +404,9 @@ func (a *App) SubmitInput() {
 		a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
 		dueVal := tagDue
-		if !hasTag && len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
+		if !hasTag && a.InputDueValue != "" {
+			dueVal = a.InputDueValue
+		} else if !hasTag && len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
 			dueVal = a.InputDueOptions[a.InputDueIdx].Value
 		}
 		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr(), Due: dueVal}
@@ -379,6 +431,8 @@ func (a *App) SubmitInput() {
 			cur.Task.Text = text
 			if hasTag {
 				cur.Task.Due = tagDue
+			} else if a.InputDueTouched && a.InputDueValue != "" {
+				cur.Task.Due = a.InputDueValue
 			} else if a.InputDueTouched && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
 				cur.Task.Due = a.InputDueOptions[a.InputDueIdx].Value
 			}
@@ -393,9 +447,17 @@ func (a *App) SubmitInput() {
 func (a *App) HandleInputKey(k Key) {
 	switch k.Type {
 	case KeyEnter:
+		if a.InputDueCustom {
+			a.submitCustomDate()
+			return
+		}
 		a.SubmitInput()
 		return
 	case KeyEsc, KeyCtrlC:
+		if a.InputDueCustom {
+			a.cancelCustomDate()
+			return
+		}
 		if a.InputMode == "search" {
 			a.Query = a.PrevQuery
 			a.ClampCursor()
@@ -460,12 +522,18 @@ func (a *App) HandleInputKey(k Key) {
 			return
 		}
 	case KeyTab:
+		if a.InputDueCustom {
+			return
+		}
 		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
 			a.InputDueIdx = (a.InputDueIdx + 1) % len(a.InputDueOptions)
 			a.InputDueTouched = true
 			return
 		}
 	case KeyBacktab:
+		if a.InputDueCustom {
+			return
+		}
 		if (a.InputMode == "add" || a.InputMode == "edit") && len(a.InputDueOptions) > 0 {
 			a.InputDueIdx = (a.InputDueIdx - 1 + len(a.InputDueOptions)) % len(a.InputDueOptions)
 			a.InputDueTouched = true

@@ -112,7 +112,11 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 		c.put(iy, x, theme.TH.Muted+theme.Bold+i18n.S.DueLabel+theme.Reset)
 		x += dispLen(i18n.S.DueLabel)
 		for i, o := range app.InputDueOptions {
-			seg := " " + o.Label + " "
+			lbl := o.Label
+			if o.Value == todoapp.DueCustomValue && app.InputDueValue != "" {
+				lbl = app.InputDueValue
+			}
+			seg := " " + lbl + " "
 			if x+dispLen(seg) > ix+iw-1 {
 				break
 			}
@@ -124,11 +128,28 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 			x += dispLen(seg)
 		}
 	}
-	c.put(iy+1, ix+1, theme.TH.Blue+theme.Bold+"› "+theme.Reset)
-	seg, cur := windowText(app.InputText, app.InputPos, iw-4)
-	c.put(iy+1, ix+3, theme.TH.Fg+seg+theme.Reset)
-	c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.InputHint+theme.Reset)
-	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+cur))
+	if app.InputDueCustom {
+		prompt := i18n.S.DueCustomPrompt
+		avail := iw - 4 - dispLen(prompt)
+		if avail < 1 {
+			avail = 1
+		}
+		seg, cur := windowText(app.InputText, app.InputPos, avail)
+		c.put(iy+1, ix+1, theme.TH.Magenta+theme.Bold+prompt+theme.Reset)
+		c.put(iy+1, ix+1+dispLen(prompt), theme.TH.Fg+seg+theme.Reset)
+		if app.InputDueError != "" {
+			c.put(iy+3, ix+1, theme.TH.Red+app.InputDueError+theme.Reset)
+		} else {
+			c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.DueCustomHint+theme.Reset)
+		}
+		c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+2+dispLen(prompt)+cur))
+	} else {
+		c.put(iy+1, ix+1, theme.TH.Blue+theme.Bold+"› "+theme.Reset)
+		seg, cur := windowText(app.InputText, app.InputPos, iw-4)
+		c.put(iy+1, ix+3, theme.TH.Fg+seg+theme.Reset)
+		c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.InputHint+theme.Reset)
+		c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+2, ix+4+cur))
+	}
 	c.b.WriteString("\033[?25h")
 }
 
