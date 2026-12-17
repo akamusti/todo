@@ -42,6 +42,14 @@ func NowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
 
 func SeedTasks() []Task {
 	now := NowStr()
+	if i18n.LangCode() == "en" {
+		return []Task{
+			{Text: "Try the Neovim shortcuts: j / k / gg / G", Priority: 2, Created: now},
+			{Text: "Press Space to complete a task", Priority: 1, Created: now},
+			{Text: "Press `?` to see all shortcuts", Created: now},
+			{Text: "dd to delete, u to undo", Done: true, Created: now},
+		}
+	}
 	return []Task{
 		{Text: "Neovim kısayollarını dene: j / k / gg / G", Priority: 2, Created: now},
 		{Text: "Space ile görevi tamamla", Priority: 1, Created: now},

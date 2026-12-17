@@ -241,3 +241,17 @@ func TestSaveThroughDanglingSymlink(t *testing.T) {
 		t.Fatalf("içerik hedefe yazılmalıydı: %s err=%v", data, err)
 	}
 }
+
+func TestSeedTasksLocalized(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("en")
+	s := NewStore(filepath.Join(t.TempDir(), "t.json"))
+	if len(s.Tasks) == 0 || !strings.Contains(s.Tasks[0].Text, "Neovim shortcuts") {
+		t.Fatalf("EN açılışında İngilizce örnek görevler gelmeliydi: %+v", s.Tasks)
+	}
+	i18n.SetLang("tr")
+	s2 := NewStore(filepath.Join(t.TempDir(), "t.json"))
+	if len(s2.Tasks) == 0 || !strings.Contains(s2.Tasks[0].Text, "Neovim kısayollarını") {
+		t.Fatalf("TR açılışında Türkçe örnekler korunmalıydı: %+v", s2.Tasks)
+	}
+}
