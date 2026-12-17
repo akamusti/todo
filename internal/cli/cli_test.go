@@ -358,3 +358,27 @@ func TestEditDueFlag(t *testing.T) {
 		t.Fatalf("geçersiz due reddedilmeliydi, code=%d", code)
 	}
 }
+
+func TestListTurkishFilterAliases(t *testing.T) {
+	i18n.SetLang("tr")
+	defer i18n.SetLang("tr")
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{{Text: "bugünkü", Due: time.Now().Format("2006-01-02")}}
+	s.Save()
+	var out, errb bytes.Buffer
+	for _, f := range []string{"bugün", "BUGÜN", "gecikmiş", "TÜMÜ"} {
+		out.Reset()
+		errb.Reset()
+		if code := Run([]string{"--file", p, "list", f}, &out, &errb); code != 0 {
+			t.Fatalf("list %s: code=%d err=%q", f, code, errb.String())
+		}
+	}
+	out.Reset()
+	errb.Reset()
+	_ = Run([]string{"--file", p, "list", "bugün"}, &out, &errb)
+	if !strings.Contains(out.String(), "bugünkü") {
+		t.Fatalf("list bugün bugünkü görevi göstermeliydi: %q", out.String())
+	}
+}

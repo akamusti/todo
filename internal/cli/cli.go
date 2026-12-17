@@ -115,23 +115,29 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 			if a == "--" {
 				continue
 			}
-			switch a {
-			case "active", "done", "all", "today", "tomorrow", "overdue":
+			key := i18n.Fold(a) // Türkçe takma adlar da kabul edilir (bugün, aktif, ...)
+			switch key {
+			case "active", "aktif",
+				"done", "bitti",
+				"all", "tümü", "tumu",
+				"today", "bugün", "bugun",
+				"tomorrow", "yarın", "yarin",
+				"overdue", "gecikmiş", "gecikmis":
 				if seenFilter {
 					fmt.Fprintf(stderr, i18n.S.ErrFilterConflict+"\n", a)
 					return 2
 				}
 				seenFilter = true
-				switch a {
-				case "active":
+				switch key {
+				case "active", "aktif":
 					mode = 1
-				case "done":
+				case "done", "bitti":
 					mode = 2
-				case "today":
+				case "today", "bugün", "bugun":
 					mode = 3
-				case "tomorrow":
+				case "tomorrow", "yarın", "yarin":
 					mode = 4
-				case "overdue":
+				case "overdue", "gecikmiş", "gecikmis":
 					mode = 5
 				}
 			default:
