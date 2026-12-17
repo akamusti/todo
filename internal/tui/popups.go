@@ -138,7 +138,7 @@ func drawInputFloat(c *canvas, app *todoapp.App, w, h int) {
 		c.put(iy+1, ix+1, theme.TH.Magenta+theme.Bold+prompt+theme.Reset)
 		c.put(iy+1, ix+1+dispLen(prompt), theme.TH.Fg+seg+theme.Reset)
 		if app.InputDueError != "" {
-			c.put(iy+3, ix+1, theme.TH.Red+app.InputDueError+theme.Reset)
+			c.put(iy+3, ix+1, theme.TH.Red+disp(app.InputDueError, iw-2)+theme.Reset)
 		} else {
 			c.put(iy+3, ix+1, theme.TH.Muted+i18n.S.DueCustomHint+theme.Reset)
 		}

@@ -531,3 +531,16 @@ func TestInputFloatShowsDuePicker(t *testing.T) {
 		t.Fatal("Tab sonrası Bugün seçili görünmeliydi")
 	}
 }
+
+func TestCustomDateErrorTruncatedToFloat(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.StartInput("add", "x")
+	a.InputDueCustom = true
+	a.InputDueError = strings.Repeat("x", 100)
+	out := render(a, 110, 28)
+	if strings.Contains(out, strings.Repeat("x", 80)) {
+		t.Fatal("hata metni float kutusuna sığacak şekilde kırpılmalıydı")
+	}
+}
