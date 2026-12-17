@@ -312,6 +312,19 @@ func (a *App) StartInput(mode, initial string) {
 	a.Say("")
 }
 
+// pickerDue: geçerli seçimin tarih değerini döndürür.
+// Özel tarih seçiliyse girilen değeri, başka hazır seçim varsa onu kullanır.
+func (a *App) pickerDue() (string, bool) {
+	if a.InputDueIdx < 0 || a.InputDueIdx >= len(a.InputDueOptions) {
+		return "", false
+	}
+	v := a.InputDueOptions[a.InputDueIdx].Value
+	if v == DueCustomValue {
+		return a.InputDueValue, a.InputDueValue != ""
+	}
+	return v, true
+}
+
 func (a *App) pickerIsCustom() bool {
 	return len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) &&
 		a.InputDueOptions[a.InputDueIdx].Value == DueCustomValue
@@ -403,10 +416,10 @@ func (a *App) SubmitInput() {
 		a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
 		dueVal := tagDue
-		if !hasTag && a.InputDueValue != "" {
-			dueVal = a.InputDueValue
-		} else if !hasTag && len(a.InputDueOptions) > 0 && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
-			dueVal = a.InputDueOptions[a.InputDueIdx].Value
+		if !hasTag {
+			if v, ok := a.pickerDue(); ok {
+				dueVal = v
+			}
 		}
 		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr(), Due: dueVal}
 		if !a.saveOK() {
@@ -430,10 +443,10 @@ func (a *App) SubmitInput() {
 			cur.Task.Text = text
 			if hasTag {
 				cur.Task.Due = tagDue
-			} else if a.InputDueTouched && a.InputDueValue != "" {
-				cur.Task.Due = a.InputDueValue
-			} else if a.InputDueTouched && a.InputDueIdx >= 0 && a.InputDueIdx < len(a.InputDueOptions) {
-				cur.Task.Due = a.InputDueOptions[a.InputDueIdx].Value
+			} else if a.InputDueTouched {
+				if v, ok := a.pickerDue(); ok {
+					cur.Task.Due = v
+				}
 			}
 			if !a.saveOK() {
 				return

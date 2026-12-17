@@ -741,3 +741,25 @@ func TestCustomDateCancelRestoresPicker(t *testing.T) {
 		t.Fatalf("vazgeçilen tarih mevcut tarihi korumalıydı: %+v", s.Tasks[0])
 	}
 }
+
+func TestCustomDateTabAwayOverridesStoredValue(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('i'))
+	typeText(a, "plan")
+	for i := 0; i < 4; i++ {
+		a.HandleKey(Key{Type: KeyTab})
+	}
+	a.HandleKey(Key{Type: KeyEnter})
+	typeText(a, "2027-01-05")
+	a.HandleKey(Key{Type: KeyEnter}) // özel tarih onayla
+	a.HandleKey(Key{Type: KeyTab})   // seçiciyi Yok'a sar
+	typeText(a, " bitir")
+	a.HandleKey(Key{Type: KeyEnter})
+	for _, task := range s.Tasks {
+		if task.Text == "plan bitir" && task.Due != "" {
+			t.Fatalf("Yok seçiliyken eski özel tarih uygulanmamalıydı: %+v", task)
+		}
+	}
+}
