@@ -483,3 +483,14 @@ func TestTinyClassicDashboardShowsItems(t *testing.T) {
 		t.Fatal("seçili öğe (Çıkış) küçük pencerede de görünmeliydi")
 	}
 }
+
+func TestHelpShowsAllLinesAtSmallHeight(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.ShowHelp = true
+	out := render(a, 110, 18)
+	if !strings.Contains(out, "Ctrl-C") {
+		t.Fatal("h=18'de yardımın son satırı (q / Ctrl-C) görünmeliydi")
+	}
+}

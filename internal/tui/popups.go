@@ -224,18 +224,41 @@ func drawHelpFloat(c *canvas, w, h int) {
 	if w-8 < fw {
 		fw = w - 8
 	}
-	fh := len(i18n.S.HelpLines) + 5
+	lines := i18n.S.HelpLines
+	twoCol := false
+	fh := len(lines) + 5
+	if fh > h-2 {
+		// Sığmıyor: iki sütuna böl (son satırlar sessizce kesilmesin).
+		twoCol = true
+		fh = (len(lines)+1)/2 + 5
+	}
 	if fh > h-2 {
 		fh = h - 2
 	}
-	ix, iy, _, _ := floatBox(c, w, h, fw, fh, theme.TH.Blue, i18n.S.HelpTitle)
-	y := iy
-	for _, line := range i18n.S.HelpLines {
-		if y >= iy+fh-3 {
-			break
+	ix, iy, iw, _ := floatBox(c, w, h, fw, fh, theme.TH.Blue, i18n.S.HelpTitle)
+	if twoCol {
+		colW := (iw - 4) / 2
+		half := (len(lines) + 1) / 2
+		for i, line := range lines {
+			col, row := 0, i
+			if i >= half {
+				col, row = 1, i-half
+			}
+			y := iy + row
+			if y >= iy+fh-3 {
+				break
+			}
+			c.put(y, ix+2+col*(colW+2), theme.TH.Fg+disp(line, colW)+theme.Reset)
 		}
-		c.put(y, ix+2, theme.TH.Fg+disp(line, fw-6)+theme.Reset)
-		y++
+	} else {
+		y := iy
+		for _, line := range lines {
+			if y >= iy+fh-3 {
+				break
+			}
+			c.put(y, ix+2, theme.TH.Fg+disp(line, fw-6)+theme.Reset)
+			y++
+		}
 	}
 	c.put(iy+fh-3, ix+2, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
 }
