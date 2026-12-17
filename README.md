@@ -218,7 +218,11 @@ No mouse needed — everything is keyboard-driven:
 | `?` | Help popup |
 | `q` / `Ctrl-C` | Quit (in input mode: cancel input) |
 
-End a task's text with `@today`, `@tomorrow` or `@2026-12-20` (Turkish: `@bugün`, `@yarın`) to set its due date; the tag is stripped from the text. Editing with a tag updates the due date; invalid tags stay as literal text.
+No syntax knowledge needed: the add/edit popup shows a due-date picker
+(`None · Today · Tomorrow · In a week`) — press `Tab` / `Shift-Tab` to choose (the current due date is pre-selected when editing).
+The palette action **Set due date…** opens the same picker for the selected task.
+As an alternative, end the task text with `@today`, `@tomorrow` or `@2026-12-20` (Turkish: `@bugün`, `@yarın`, `@yok` to clear);
+the tag is stripped from the text and takes precedence over the picker. Invalid tags stay as literal text.
 
 In input mode: `Enter` saves, `Esc`/`Ctrl-C` cancels.
 `Ctrl-U` clears the line, `Ctrl-W` deletes the previous word; `Ctrl-A`/`Ctrl-E` jump to line start/end.
