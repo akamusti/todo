@@ -304,7 +304,7 @@ func cliList(store *storepkg.Store, mode int, out io.Writer) {
 			mark = "✓"
 		}
 		prio := storepkg.Priorities[t.Priority]
-		line := fmt.Sprintf("%*d. [%s] %s %s%s", width, it.Index+1, mark, prio, t.Text, storepkg.DueSuffix(t.Due, time.Now()))
+		line := fmt.Sprintf("%*d. [%s] %s %s%s", width, it.Index+1, mark, prio, t.Text, storepkg.DueSuffix(t.Due, t.Done, time.Now()))
 		fmt.Fprintln(out, strings.TrimRight(line, " "))
 	}
 }

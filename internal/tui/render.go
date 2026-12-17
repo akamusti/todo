@@ -378,7 +378,7 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 				prioColor = theme.TH.Blue
 			}
 		}
-		suffix := store.DueSuffix(t.Due, time.Now())
+		suffix := store.DueSuffix(t.Due, t.Done, time.Now())
 		textW := mainW - 12 - dispLen(suffix)
 		text := disp(t.Text, textW)
 		sufColor := theme.TH.Muted
@@ -684,7 +684,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 			if t.Priority > 0 && t.Priority < 4 {
 				prio = store.Priorities[t.Priority]
 			}
-			line := fmt.Sprintf(" %s %s %s%s", checkbox, prio, t.Text, store.DueSuffix(t.Due, time.Now()))
+			line := fmt.Sprintf(" %s %s %s%s", checkbox, prio, t.Text, store.DueSuffix(t.Due, t.Done, time.Now()))
 			if pos == app.Cursor {
 				put(listY0+r, boxX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, innerW)+theme.Reset)
 			} else if t.Done {

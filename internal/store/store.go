@@ -252,7 +252,7 @@ func ParseDue(s string, today time.Time) (string, bool) {
 }
 
 // DueSuffix: liste görünümünde tarih etiketi (" · bugün", " · yarın", " · !20.12" gecikmiş).
-func DueSuffix(due string, today time.Time) string {
+func DueSuffix(due string, done bool, today time.Time) string {
 	if due == "" {
 		return ""
 	}
@@ -261,16 +261,20 @@ func DueSuffix(due string, today time.Time) string {
 		return ""
 	}
 	due = t.Format("2006-01-02")
+	label := t.Format("02.01")
+	if t.Year() != today.Year() {
+		label = t.Format("02.01.2006")
+	}
 	todayStr := today.Format("2006-01-02")
 	switch {
 	case due == todayStr:
 		return " · " + i18n.S.DueToday
 	case due == today.AddDate(0, 0, 1).Format("2006-01-02"):
 		return " · " + i18n.S.DueTomorrow
-	case due < todayStr:
-		return " · !" + t.Format("02.01")
+	case due < todayStr && !done:
+		return " · !" + label
 	default:
-		return " · " + t.Format("02.01")
+		return " · " + label
 	}
 }
 

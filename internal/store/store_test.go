@@ -302,13 +302,13 @@ func TestDueParsingAndFilters(t *testing.T) {
 	if got := VisibleTasks(tasks, 5, ""); len(got) != 1 || got[0].Task.Text != "gecikmiş" {
 		t.Fatalf("Gecikmiş filtresi yanlış: %+v", got)
 	}
-	if s := DueSuffix(todayStr, time.Now()); !strings.Contains(s, "bugün") {
+	if s := DueSuffix(todayStr, false, time.Now()); !strings.Contains(s, "bugün") {
 		t.Fatalf("bugün etiketi: %q", s)
 	}
-	if s := DueSuffix(yesterdayStr, time.Now()); !strings.HasPrefix(s, " · !") {
+	if s := DueSuffix(yesterdayStr, false, time.Now()); !strings.HasPrefix(s, " · !") {
 		t.Fatalf("gecikmiş etiketi ! ile başlamalıydı: %q", s)
 	}
-	if s := DueSuffix("", time.Now()); s != "" {
+	if s := DueSuffix("", false, time.Now()); s != "" {
 		t.Fatalf("tarihsizde etiket olmamalıydı: %q", s)
 	}
 	// Seed'de ilk görev bugün'e due olmalı
@@ -336,5 +336,23 @@ func TestParseDueNormalizes(t *testing.T) {
 	s := NewStore(p)
 	if len(s.Tasks) != 1 || s.Tasks[0].Due != "2026-02-07" {
 		t.Fatalf("load normalize etmeliydi: %+v", s.Tasks)
+	}
+}
+
+func TestDueSuffixDoneAndYear(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	today := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
+	if s := DueSuffix("2026-12-16", true, today); strings.Contains(s, "!") {
+		t.Fatalf("bitmiş görevde ! olmamalıydı: %q", s)
+	}
+	if s := DueSuffix("2026-12-16", false, today); !strings.HasPrefix(s, " · !") {
+		t.Fatalf("bitmemiş gecikmişte ! olmalıydı: %q", s)
+	}
+	if s := DueSuffix("2027-01-05", false, today); !strings.Contains(s, "2027") {
+		t.Fatalf("farklı yıl tarih göstermeliydi: %q", s)
+	}
+	if s := DueSuffix("2026-12-25", false, today); strings.Contains(s, "2026") {
+		t.Fatalf("aynı yıl tarihte yıl gerekmezdi: %q", s)
 	}
 }
