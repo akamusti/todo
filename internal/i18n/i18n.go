@@ -9,9 +9,9 @@ import (
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
 type Strings struct {
-	Modes             [3]string
+	Modes             [6]string
 	PriorityNames     [4]string
-	FilterMsgs        [3]string
+	FilterMsgs        [6]string
 	Usage             string
 	NoTasks           string
 	ListEmptyFilter   string
@@ -142,9 +142,9 @@ type Strings struct {
 }
 
 var trStrings = Strings{
-	Modes:         [3]string{"Tümü", "Aktif", "Bitti"},
+	Modes:         [6]string{"Tümü", "Aktif", "Bitti", "Bugün", "Yarın", "Gecikmiş"},
 	PriorityNames: [4]string{"yok", "düşük", "orta", "yüksek"},
-	FilterMsgs:    [3]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler"},
+	FilterMsgs:    [6]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler", "Bugün yapılacaklar", "Yarın yapılacaklar", "Gecikmiş görevler"},
 	Usage: `todo — Neovim tarzı terminal todo listesi
 
 Kullanım:
@@ -261,6 +261,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 		"w                         which-key popup'ı",
 		",                         ayarlar",
 		"?                         bu yardım",
+		"@bugün / @yarın / @2026-12-20   sona yaz: son tarih",
 		"q / Ctrl-C                çıkış",
 	},
 	WK1Title:         "Hareket",
@@ -304,9 +305,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 }
 
 var enStrings = Strings{
-	Modes:         [3]string{"All", "Active", "Done"},
+	Modes:         [6]string{"All", "Active", "Done", "Today", "Tomorrow", "Overdue"},
 	PriorityNames: [4]string{"none", "low", "medium", "high"},
-	FilterMsgs:    [3]string{"All tasks", "Active only", "Completed only"},
+	FilterMsgs:    [6]string{"All tasks", "Active only", "Completed only", "Today and overdue", "Due tomorrow", "Overdue only"},
 	Usage: `todo — Neovim-style terminal todo list
 
 Usage:
@@ -423,6 +424,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 		"w                         which-key popup",
 		",                         settings",
 		"?                         this help",
+		"@today / @tomorrow / @2026-12-20  at end: due date",
 		"q / Ctrl-C                quit",
 	},
 	WK1Title:         "Motion",

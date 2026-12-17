@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func tempStore(t *testing.T) *store.Store {
@@ -511,5 +512,45 @@ func TestPaletteRanksSubstringMatchesFirst(t *testing.T) {
 	acts := a.PaletteActions()
 	if len(acts) == 0 || acts[0].ID != "search" {
 		t.Fatalf("'ara' için ilk sonuç Ara (substring) olmalıydı: %+v", acts)
+	}
+}
+
+func TestInputDueTag(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+
+	a.HandleKey(keyR('i'))
+	typeText(a, "raporu bitir @bugün")
+	a.HandleKey(Key{Type: KeyEnter})
+	find := func(prefix string) store.Task {
+		for _, t := range s.Tasks {
+			if strings.HasPrefix(t.Text, prefix) {
+				return t
+			}
+		}
+		return store.Task{}
+	}
+	last := find("raporu bitir")
+	if last.Text != "raporu bitir" || last.Due != todayStr {
+		t.Fatalf("@bugün etiketi: %+v (tüm liste: %+v)", last, s.Tasks)
+	}
+	// Düzenlemede etiket tarihi değiştirir
+	a.HandleKey(keyR('e'))
+	a.HandleKey(Key{Type: KeyCtrlU})
+	typeText(a, "raporu bitir @yarın")
+	a.HandleKey(Key{Type: KeyEnter})
+	if got := find("raporu bitir"); got.Due != tomorrowStr {
+		t.Fatalf("edit @yarın: %+v", got)
+	}
+	// Geçersiz etiket düz metin kalır
+	a.HandleKey(keyR('i'))
+	typeText(a, "toplantı @pazartesi")
+	a.HandleKey(Key{Type: KeyEnter})
+	last = find("toplantı")
+	if last.Text != "toplantı @pazartesi" || last.Due != "" {
+		t.Fatalf("geçersiz etiket literal kalmalıydı: %+v", last)
 	}
 }

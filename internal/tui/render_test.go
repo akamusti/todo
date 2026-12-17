@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
 	"github.com/akamusti/todo/internal/theme"
 	"os"
@@ -492,5 +493,21 @@ func TestHelpShowsAllLinesAtSmallHeight(t *testing.T) {
 	out := render(a, 110, 18)
 	if !strings.Contains(out, "Ctrl-C") {
 		t.Fatal("h=18'de yardımın son satırı (q / Ctrl-C) görünmeliydi")
+	}
+}
+
+func TestRenderShowsDueSuffix(t *testing.T) {
+	s := tempStore(t)
+	todayStr := time.Now().Format("2006-01-02")
+	s.Tasks = append(s.Tasks, store.Task{Text: "tarihli xyz", Due: todayStr})
+	s.Save()
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	out := render(a, 110, 28)
+	if !strings.Contains(out, "tarihli xyz") {
+		t.Fatal("görev görünmeliydi")
+	}
+	if !strings.Contains(out, i18n.S.DueToday) {
+		t.Fatal("bugün etiketi görünmeliydi")
 	}
 }

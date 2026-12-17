@@ -24,6 +24,9 @@ func allPaletteActions() []PaletteAction {
 		{i18n.S.PALFilterPre + i18n.S.Modes[0], "Tab", "filter0"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[1], "Tab", "filter1"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[2], "Tab", "filter2"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[3], "Tab", "filter3"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[4], "Tab", "filter4"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[5], "Tab", "filter5"},
 		{i18n.S.PALTop, "gg", "top"},
 		{i18n.S.PALBottom, "G", "bottom"},
 		{i18n.S.PALSearch, "/", "search"},
@@ -130,7 +133,7 @@ func (a *App) ExecutePalette(id string) {
 		}
 	case "priority":
 		a.CyclePriority()
-	case "filter0", "filter1", "filter2":
+	case "filter0", "filter1", "filter2", "filter3", "filter4", "filter5":
 		a.FilterMode = int(id[len(id)-1] - '0')
 		a.Cursor, a.Offset = 0, 0
 		a.Say(i18n.S.FilterMsgs[a.FilterMode])

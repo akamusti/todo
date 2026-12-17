@@ -130,6 +130,15 @@ func (c *canvas) fillRow(y int) {
 	c.put(y, 0, theme.TH.BgDarkBg+repeat(" ", c.w)+theme.Reset)
 }
 
+// modeCounts: her filtre modundaki görev sayısı (Modes sırasına göre).
+func modeCounts(app *todoapp.App) []int {
+	out := make([]int, len(i18n.S.Modes))
+	for m := range out {
+		out[m] = len(store.VisibleTasks(app.Store.Tasks, m, ""))
+	}
+	return out
+}
+
 func counts(app *todoapp.App) (total, active, done int) {
 	total = len(app.Store.Tasks)
 	for _, t := range app.Store.Tasks {
@@ -219,12 +228,14 @@ func drawEditor(c *canvas, app *todoapp.App, w, h int) {
 }
 
 func drawTabline(c *canvas, app *todoapp.App, w int) {
-	total, active, done := counts(app)
-	cnt := []int{total, active, done}
-	icons := []string{"●", "○", "✓"}
+	cnt := modeCounts(app)
+	icons := []string{"●", "○", "✓", "◉", "◐", "!"}
 	x := 0
 	for i, name := range i18n.S.Modes {
 		label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
+		if i > 0 && x+dispLen(label)+2 > w {
+			break // sığmayan sekmeler sidebar/paletten erişilir
+		}
 		if i == app.FilterMode {
 			c.put(0, x, theme.TH.SelBg+theme.TH.Blue+theme.Bold+padRight(label, dispLen(label)+2)+theme.Reset)
 		} else {
@@ -253,8 +264,8 @@ func drawWinbar(c *canvas, app *todoapp.App, w int) {
 
 func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 	total, active, done := counts(app)
-	cnt := []int{total, active, done}
-	icons := []string{"●", "○", "✓"}
+	cnt := modeCounts(app)
+	icons := []string{"●", "○", "✓", "◉", "◐", "!"}
 	row := 3
 	section := func(s string) {
 		c.put(row, 1, theme.TH.Muted+theme.Bold+s+theme.Reset)
@@ -367,18 +378,35 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 				prioColor = theme.TH.Blue
 			}
 		}
-		textW := mainW - 12
+		suffix := store.DueSuffix(t.Due, time.Now())
+		textW := mainW - 12 - dispLen(suffix)
 		text := disp(t.Text, textW)
+		sufColor := theme.TH.Muted
+		if !t.Done && t.Due != "" {
+			td := time.Now().Format("2006-01-02")
+			tm := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+			switch {
+			case t.Due < td:
+				sufColor = theme.TH.Red
+			case t.Due == td:
+				sufColor = theme.TH.Yellow
+			case t.Due == tm:
+				sufColor = theme.TH.Cyan
+			}
+		}
 		if selected {
 			// LazyVim'deki gibi: solda parlak aksan çubuğu, satır genelinde seçim zemini.
 			c.put(y, mainX, theme.TH.BlueBg+theme.TH.Black+"●"+theme.Reset)
-			line := num + checkbox + " " + prio + " " + text
+			line := num + checkbox + " " + prio + " " + text + suffix
 			c.put(y, mainX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, mainW-1)+theme.Reset)
 		} else if t.Done {
 			c.put(y, mainX+1, theme.TH.Muted+num+theme.Reset)
 			c.put(y, mainX+5, theme.TH.Green+checkbox+" "+theme.Reset)
 			c.put(y, mainX+7, prioColor+prio+" "+theme.Reset)
 			c.put(y, mainX+9, theme.TH.Muted+theme.Strike+text+theme.Reset)
+			if suffix != "" {
+				c.put(y, mainX+9+dispLen(text), theme.TH.Muted+suffix+theme.Reset)
+			}
 		} else {
 			c.put(y, mainX+1, theme.TH.Muted+num+theme.Reset)
 			c.put(y, mainX+5, theme.TH.Blue+checkbox+" "+theme.Reset)
@@ -388,6 +416,9 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 			}
 			c.put(y, mainX+7, style+prio+" "+theme.Reset)
 			c.put(y, mainX+9, theme.TH.Fg+text+theme.Reset)
+			if suffix != "" {
+				c.put(y, mainX+9+dispLen(text), sufColor+suffix+theme.Reset)
+			}
 		}
 	}
 }
@@ -580,7 +611,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	// Küçük kutuda sekmeler+istatistik satırını atla, içerik öne gelsin.
 	compact := boxH < 12
 	if !compact {
-		put(boxY+2, boxX+2, theme.TH.Muted+tabs.String()+theme.Reset)
+		put(boxY+2, boxX+2, theme.TH.Muted+disp(tabs.String(), innerW-2)+theme.Reset)
 	}
 	listY0 := boxY + 4
 	if compact {
@@ -653,7 +684,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 			if t.Priority > 0 && t.Priority < 4 {
 				prio = store.Priorities[t.Priority]
 			}
-			line := fmt.Sprintf(" %s %s %s", checkbox, prio, t.Text)
+			line := fmt.Sprintf(" %s %s %s%s", checkbox, prio, t.Text, store.DueSuffix(t.Due, time.Now()))
 			if pos == app.Cursor {
 				put(listY0+r, boxX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, innerW)+theme.Reset)
 			} else if t.Done {

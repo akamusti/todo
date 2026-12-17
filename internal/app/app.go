@@ -6,6 +6,7 @@ import (
 	"github.com/akamusti/todo/internal/store"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Tuş olayları (terminal katmanı byte'ları bunlara çevirir)
@@ -243,7 +244,7 @@ func (a *App) Undo() {
 }
 
 func (a *App) CycleFilter() {
-	a.FilterMode = (a.FilterMode + 1) % 3
+	a.FilterMode = (a.FilterMode + 1) % len(i18n.S.Modes)
 	a.Cursor, a.Offset = 0, 0
 	a.Say(i18n.S.FilterMsgs[a.FilterMode])
 }
@@ -264,6 +265,22 @@ func (a *App) StartInput(mode, initial string) {
 	a.Say("")
 }
 
+// parseDueTag: metnin sonundaki @bugün/@yarın/@YYYY-MM-DD etiketini ayırır.
+func parseDueTag(text string) (string, string, bool) {
+	fields := strings.Fields(text)
+	if len(fields) == 0 {
+		return text, "", false
+	}
+	last := fields[len(fields)-1]
+	if !strings.HasPrefix(last, "@") {
+		return text, "", false
+	}
+	if due, ok := store.ParseDue(last[1:], time.Now()); ok {
+		return strings.Join(fields[:len(fields)-1], " "), due, true
+	}
+	return text, "", false
+}
+
 func (a *App) SubmitInput() {
 	text := strings.TrimSpace(string(a.InputText))
 	mode := a.InputMode
@@ -276,7 +293,8 @@ func (a *App) SubmitInput() {
 		}
 		return
 	}
-	if text == "" {
+	text, tagDue, hasTag := parseDueTag(text)
+	if strings.TrimSpace(text) == "" {
 		a.Say(i18n.S.MsgEmptyTask)
 		return
 	}
@@ -298,7 +316,7 @@ func (a *App) SubmitInput() {
 		}
 		a.Store.Tasks = append(a.Store.Tasks, store.Task{})
 		copy(a.Store.Tasks[idx+1:], a.Store.Tasks[idx:])
-		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr()}
+		a.Store.Tasks[idx] = store.Task{Text: text, Created: store.NowStr(), Due: tagDue}
 		if !a.saveOK() {
 			return
 		}
@@ -318,6 +336,9 @@ func (a *App) SubmitInput() {
 		if cur, ok := a.Current(); ok {
 			a.Snapshot()
 			cur.Task.Text = text
+			if hasTag {
+				cur.Task.Due = tagDue
+			}
 			if !a.saveOK() {
 				return
 			}
