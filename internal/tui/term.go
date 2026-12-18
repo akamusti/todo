@@ -387,7 +387,7 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 		}
 		if cy == 0 { // sekme çubuğu (drawTabline ile aynı genişlikler)
 			cnt := modeCounts(a)
-			icons := []string{"●", "○", "✓", "◉", "◐", "!"}
+			icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷"}
 			x := 0
 			for i, name := range i18n.S.Modes {
 				label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])

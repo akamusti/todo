@@ -134,9 +134,120 @@ func (c *canvas) fillRow(y int) {
 func modeCounts(app *todoapp.App) []int {
 	out := make([]int, len(i18n.S.Modes))
 	for m := range out {
+		if m == 6 {
+			if app.FilterDate != "" {
+				for _, t := range app.Store.Tasks {
+					if t.Due == app.FilterDate {
+						out[m]++
+					}
+				}
+			}
+			continue
+		}
 		out[m] = len(store.VisibleTasks(app.Store.Tasks, m, ""))
 	}
 	return out
+}
+
+func dueCountsByDay(app *todoapp.App) map[string]int {
+	m := map[string]int{}
+	for _, t := range app.Store.Tasks {
+		if !t.Done && t.Due != "" {
+			m[t.Due]++
+		}
+	}
+	return m
+}
+
+// drawMonthGrid: ay ızgarasını çizer (hafta başlığı + haftalar), kullanılan yüksekliği döndürür.
+func drawMonthGrid(c *canvas, x, y, cellW int, first time.Time, selected *time.Time, app *todoapp.App) int {
+	counts := dueCountsByDay(app)
+	todayStr := time.Now().Format("2006-01-02")
+	for d, label := range i18n.S.Weekdays {
+		c.put(y, x+d*cellW, theme.TH.Muted+disp(padRight(label, cellW), cellW)+theme.Reset)
+	}
+	offset := (int(first.Weekday()) + 6) % 7
+	days := first.AddDate(0, 1, -1).Day()
+	rows := (offset + days + 6) / 7
+	for cell := 0; cell < offset+days; cell++ {
+		dayNum := cell - offset + 1
+		if dayNum < 1 {
+			continue
+		}
+		date := time.Date(first.Year(), first.Month(), dayNum, 0, 0, 0, 0, first.Location())
+		ds := date.Format("2006-01-02")
+		marker := " "
+		if counts[ds] > 0 {
+			marker = "•"
+		}
+		var cellText string
+		if cellW <= 3 {
+			cellText = fmt.Sprintf("%2d%s", dayNum, marker)
+		} else {
+			cellText = fmt.Sprintf(" %2d%s  ", dayNum, marker)
+		}
+		cx := x + (cell%7)*cellW
+		cy := y + 1 + cell/7
+		switch {
+		case selected != nil && date.Equal(*selected):
+			c.put(cy, cx, theme.TH.SelBg+theme.TH.Fg+theme.Bold+cellText+theme.Reset)
+		case ds == todayStr:
+			c.put(cy, cx, theme.TH.SelBg+theme.TH.Blue+theme.Bold+cellText+theme.Reset)
+		case counts[ds] > 0 && ds < todayStr:
+			c.put(cy, cx, theme.TH.Red+cellText+theme.Reset)
+		case counts[ds] > 0:
+			c.put(cy, cx, theme.TH.Cyan+cellText+theme.Reset)
+		default:
+			c.put(cy, cx, theme.TH.Fg+cellText+theme.Reset)
+		}
+	}
+	return 1 + rows
+}
+
+// drawCalendarView: tam ekran takvim (c tuşu) — ay ızgarası + seçili günün görevleri.
+func drawCalendarView(c *canvas, app *todoapp.App, w, h int) {
+	for yy := 0; yy < h-2; yy++ {
+		c.fillRow(yy)
+	}
+	title := i18n.S.CalendarTitle
+	c.put(0, (w-dispLen(title))/2, theme.TH.Cyan+theme.Bold+title+theme.Reset)
+	monthName := fmt.Sprintf("%s %d", i18n.S.Months[int(app.CalDate.Month())-1], app.CalDate.Year())
+	c.put(1, (w-dispLen(monthName))/2, theme.TH.Fg+theme.Bold+monthName+theme.Reset)
+	gridW := 42
+	gx := (w - gridW) / 2
+	if gx < 1 {
+		gx = 1
+	}
+	first := time.Date(app.CalDate.Year(), app.CalDate.Month(), 1, 0, 0, 0, 0, app.CalDate.Location())
+	sel := app.CalDate
+	used := drawMonthGrid(c, gx, 3, 6, first, &sel, app)
+	tasksY := 3 + used + 1
+	if tasksY < h-2 {
+		c.put(tasksY, gx, theme.TH.Fg+theme.Bold+app.CalDate.Format("02.01.2006")+theme.Reset)
+		ds := app.CalDate.Format("2006-01-02")
+		yy := tasksY + 1
+		shown := 0
+		for _, t := range app.Store.Tasks {
+			if t.Due != ds || yy >= h-2 {
+				continue
+			}
+			cb := "☐"
+			if t.Done {
+				cb = "☑"
+			}
+			line := cb + " " + t.Text
+			if t.Done {
+				c.put(yy, gx, theme.TH.Muted+theme.Strike+disp(line, w-gx-2)+theme.Reset)
+			} else {
+				c.put(yy, gx, theme.TH.Fg+disp(line, w-gx-2)+theme.Reset)
+			}
+			yy++
+			shown++
+		}
+		if shown == 0 && yy < h-2 {
+			c.put(yy, gx, theme.TH.Muted+i18n.S.CalendarEmpty+theme.Reset)
+		}
+	}
 }
 
 func counts(app *todoapp.App) (total, active, done int) {
@@ -181,6 +292,9 @@ func render(app *todoapp.App, w, h int) string {
 	}
 	if app.ShowTrouble {
 		drawTroubleFloat(c, app, w, h)
+	}
+	if app.ShowCalendar {
+		drawCalendarView(c, app, w, h)
 	}
 	if app.ShowWhichKey {
 		drawWhichKey(c, w, h)
@@ -242,7 +356,7 @@ func drawEditor(c *canvas, app *todoapp.App, w, h int) {
 
 func drawTabline(c *canvas, app *todoapp.App, w int) {
 	cnt := modeCounts(app)
-	icons := []string{"●", "○", "✓", "◉", "◐", "!"}
+	icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷"}
 	x := 0
 	for i, name := range i18n.S.Modes {
 		label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
@@ -279,7 +393,7 @@ func drawWinbar(c *canvas, app *todoapp.App, w int) {
 func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 	total, active, done := counts(app)
 	cnt := modeCounts(app)
-	icons := []string{"●", "○", "✓", "◉", "◐", "!"}
+	icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷"}
 	row := 3
 	section := func(s string) {
 		c.put(row, 1, theme.TH.Muted+theme.Bold+s+theme.Reset)
@@ -304,24 +418,26 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 	if !compact {
 		row++
 	}
-	section(i18n.S.SectionProgress)
-	barMax := sideW - 8
-	filled, pct := 0, 0
-	if total > 0 {
-		filled = barMax * done / total
-		pct = 100 * done / total
-	}
-	c.put(row, 1, theme.TH.Green+repeat("▓", filled)+theme.TH.Border+repeat("░", barMax-filled)+theme.Reset+" "+theme.TH.Fg+fmt.Sprintf("%d%%", pct)+theme.Reset)
-	row++
-	if !compact {
+	if cmdY >= 18 { // çok küçükte ilerlemeyi atla, istatistik sığsın
+		section(i18n.S.SectionProgress)
+		barMax := sideW - 8
+		filled, pct := 0, 0
+		if total > 0 {
+			filled = barMax * done / total
+			pct = 100 * done / total
+		}
+		c.put(row, 1, theme.TH.Green+repeat("▓", filled)+theme.TH.Border+repeat("░", barMax-filled)+theme.Reset+" "+theme.TH.Fg+fmt.Sprintf("%d%%", pct)+theme.Reset)
 		row++
-		section(i18n.S.SectionPriority)
-		c.put(row, 1, theme.TH.Red+theme.Bold+" ! "+theme.Reset+theme.TH.Fg+i18n.S.PrioHigh+theme.Reset)
-		row++
-		c.put(row, 1, theme.TH.Yellow+theme.Bold+" * "+theme.Reset+theme.TH.Fg+i18n.S.PrioMedium+theme.Reset)
-		row++
-		c.put(row, 1, theme.TH.Blue+theme.Bold+" ↓ "+theme.Reset+theme.TH.Fg+i18n.S.PrioLow+theme.Reset)
-		row++
+		if !compact {
+			row++
+			section(i18n.S.SectionPriority)
+			c.put(row, 1, theme.TH.Red+theme.Bold+" ! "+theme.Reset+theme.TH.Fg+i18n.S.PrioHigh+theme.Reset)
+			row++
+			c.put(row, 1, theme.TH.Yellow+theme.Bold+" * "+theme.Reset+theme.TH.Fg+i18n.S.PrioMedium+theme.Reset)
+			row++
+			c.put(row, 1, theme.TH.Blue+theme.Bold+" ↓ "+theme.Reset+theme.TH.Fg+i18n.S.PrioLow+theme.Reset)
+			row++
+		}
 	}
 	section(i18n.S.SectionStats)
 	c.put(row, 1, theme.TH.Muted+" "+i18n.S.StatTotal+"  "+theme.Reset+theme.TH.Fg+fmt.Sprintf("%d", total)+theme.Reset)
@@ -486,6 +602,7 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	logoW := 36
 	x := (w - logoW) / 2
 	y, gap, blank, _ := dashboardLayout(h)
+	startY := y
 	// Logo: her satıra dönüşümlü mavi/cyan tonu (gradient hissi)
 	grad := []string{theme.TH.Blue, theme.TH.Blue, theme.TH.Cyan, theme.TH.Cyan, theme.TH.Magenta, theme.TH.Magenta}
 	for i, line := range logoLines {
@@ -526,6 +643,15 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	y += len(items) + gap
 	foot := i18n.S.DashFoot
 	c.put(y, (w-dispLen(foot))/2, theme.TH.Muted+foot+theme.Reset)
+	// Mini takvim widget'ı (geniş terminallerde, menünün sağında)
+	if w >= 100 {
+		nowT := time.Now()
+		mFirst := time.Date(nowT.Year(), nowT.Month(), 1, 0, 0, 0, 0, nowT.Location()).AddDate(0, app.DashCalOffset, 0)
+		wx := x + logoW + 6
+		mTitle := fmt.Sprintf("%s %d", i18n.S.Months[int(mFirst.Month())-1], mFirst.Year())
+		c.put(startY, wx, theme.TH.Cyan+theme.Bold+mTitle+theme.Reset)
+		drawMonthGrid(c, wx, startY+2, 3, mFirst, nil, app)
+	}
 }
 
 // --- Komut satırı + statusline ---
@@ -537,6 +663,8 @@ func drawCmdline(c *canvas, app *todoapp.App, w, h int) {
 		text = app.Message
 	} else if app.Count != "" || app.Pending != "" {
 		text = app.Count + app.Pending
+	} else if app.ShowCalendar {
+		text = i18n.S.CalendarHint
 	} else if app.Visual {
 		text = fmt.Sprintf(i18n.S.VisualSelectedFmt, app.VisualRangeLen())
 	} else if !app.Dashboard {
@@ -744,6 +872,9 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	}
 	if app.ShowTrouble {
 		drawTroubleFloat(c, app, w, h)
+	}
+	if app.ShowCalendar {
+		drawCalendarView(c, app, w, h)
 	}
 	if app.ShowWhichKey {
 		drawWhichKey(c, w, h)

@@ -9,9 +9,9 @@ import (
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
 type Strings struct {
-	Modes             [6]string
+	Modes             [7]string
 	PriorityNames     [4]string
-	FilterMsgs        [6]string
+	FilterMsgs        [7]string
 	Usage             string
 	NoTasks           string
 	ListEmptyFilter   string
@@ -46,6 +46,12 @@ type Strings struct {
 	DueCustomHint     string
 	StatusLabel       string
 	CreatedLabel      string
+	Months            [12]string
+	Weekdays          [7]string
+	CalendarTitle     string
+	CalendarEmpty     string
+	CalendarHint      string
+	PALCalendar       string
 	InvalidDueFmt     string
 
 	// App mesajları
@@ -164,9 +170,9 @@ type Strings struct {
 }
 
 var trStrings = Strings{
-	Modes:         [6]string{"Tümü", "Aktif", "Bitti", "Bugün", "Yarın", "Gecikmiş"},
+	Modes:         [7]string{"Tümü", "Aktif", "Bitti", "Bugün", "Yarın", "Gecikmiş", "Seçili gün"},
 	PriorityNames: [4]string{"yok", "düşük", "orta", "yüksek"},
-	FilterMsgs:    [6]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler", "Bugün yapılacaklar", "Yarın yapılacaklar", "Gecikmiş görevler"},
+	FilterMsgs:    [7]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler", "Bugün yapılacaklar", "Yarın yapılacaklar", "Gecikmiş görevler", "Seçili günün görevleri"},
 	Usage: `todo — Neovim tarzı terminal todo listesi
 
 Kullanım:
@@ -226,6 +232,12 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	DueCustomHint:     "Enter: onayla · Esc: vazgeç",
 	StatusLabel:       "Durum",
 	CreatedLabel:      "Oluşturulma",
+	Months:            [12]string{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"},
+	Weekdays:          [7]string{"Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"},
+	CalendarTitle:     "Takvim",
+	CalendarEmpty:     "Bu güne görev yok",
+	CalendarHint:      "←/→ gün · h/l ay · j/k hafta · Enter görevler · Esc kapat",
+	PALCalendar:       "Takvimi aç",
 	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
 	MsgDone:            "Tamamlandı ✓",
@@ -353,9 +365,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 }
 
 var enStrings = Strings{
-	Modes:         [6]string{"All", "Active", "Done", "Today", "Tomorrow", "Overdue"},
+	Modes:         [7]string{"All", "Active", "Done", "Today", "Tomorrow", "Overdue", "Selected day"},
 	PriorityNames: [4]string{"none", "low", "medium", "high"},
-	FilterMsgs:    [6]string{"All tasks", "Active only", "Completed only", "Today and overdue", "Due tomorrow", "Overdue only"},
+	FilterMsgs:    [7]string{"All tasks", "Active only", "Completed only", "Today and overdue", "Due tomorrow", "Overdue only", "Selected day's tasks"},
 	Usage: `todo — Neovim-style terminal todo list
 
 Usage:
@@ -415,6 +427,12 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	DueCustomHint:     "Enter: confirm · Esc: cancel",
 	StatusLabel:       "Status",
 	CreatedLabel:      "Created",
+	Months:            [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+	Weekdays:          [7]string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"},
+	CalendarTitle:     "Calendar",
+	CalendarEmpty:     "No tasks this day",
+	CalendarHint:      "←/→ day · h/l month · j/k week · Enter tasks · Esc close",
+	PALCalendar:       "Open calendar",
 	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
 	MsgDone:            "Completed ✓",

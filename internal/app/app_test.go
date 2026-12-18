@@ -1029,3 +1029,40 @@ func TestVisualClearsOnInputStart(t *testing.T) {
 		t.Fatal("arama açılırken görsel mod kapanmalıydı")
 	}
 }
+
+func TestCalendarNavigationAndJump(t *testing.T) {
+	s := tempStore(t)
+	todayStr := time.Now().Format("2006-01-02")
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	s.Tasks = []store.Task{
+		{Text: "bugünkü iş", Due: todayStr},
+		{Text: "yarınki iş", Due: tomorrowStr},
+		{Text: "tarihsiz iş"},
+	}
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('c'))
+	if !a.ShowCalendar {
+		t.Fatal("c takvim görünümünü açmalıydı")
+	}
+	base := a.CalDate
+	a.HandleKey(Key{Type: KeyRight}) // +1 gün
+	if !a.CalDate.Equal(base.AddDate(0, 0, 1)) {
+		t.Fatalf("sağ ok günü ilerletmeliydi: %v -> %v", base, a.CalDate)
+	}
+	a.HandleKey(keyR('l')) // +1 ay
+	if a.CalDate.Month() == base.Month() {
+		t.Fatal("l ayı değiştirmeliydi")
+	}
+	a.HandleKey(keyR('h'))          // -1 ay (geri)
+	a.HandleKey(Key{Type: KeyLeft}) // tekrar bugün
+	a.HandleKey(Key{Type: KeyEnter})
+	if a.ShowCalendar || a.FilterMode != 6 || a.FilterDate != todayStr {
+		t.Fatalf("Enter gün filtresine atlamalıydı: cal=%v mode=%d date=%q", a.ShowCalendar, a.FilterMode, a.FilterDate)
+	}
+	vis := a.Visible()
+	if len(vis) != 1 || vis[0].Task.Text != "bugünkü iş" {
+		t.Fatalf("gün filtresi yanlış: %+v", vis)
+	}
+}

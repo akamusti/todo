@@ -107,6 +107,10 @@ type App struct {
 	savedDuePos          int
 	Dashboard            bool // LazyVim açılış ekranı (start screen)
 	DashIndex            int
+	ShowCalendar         bool
+	CalDate              time.Time
+	FilterDate           string
+	DashCalOffset        int
 }
 
 func NewApp(s *store.Store) *App {
@@ -114,6 +118,22 @@ func NewApp(s *store.Store) *App {
 }
 
 func (a *App) Visible() []store.VisibleItem {
+	if a.FilterMode == 6 {
+		// Seçili gün görünümü: FilterDate'e due olanlar (bitmişler dahil).
+		q := i18n.Fold(a.Query)
+		var out []store.VisibleItem
+		for i := range a.Store.Tasks {
+			t := &a.Store.Tasks[i]
+			if t.Due != a.FilterDate {
+				continue
+			}
+			if q != "" && !strings.Contains(i18n.Fold(t.Text), q) {
+				continue
+			}
+			out = append(out, store.VisibleItem{Index: i, Task: t})
+		}
+		return out
+	}
 	return store.VisibleTasks(a.Store.Tasks, a.FilterMode, a.Query)
 }
 
@@ -720,6 +740,10 @@ func (a *App) HandleKey(k Key) {
 		a.HandleTroubleKey(k)
 		return
 	}
+	if a.ShowCalendar {
+		a.HandleCalendarKey(k)
+		return
+	}
 	if a.PaletteOpen {
 		a.HandlePaletteKey(k)
 		return
@@ -954,6 +978,9 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == 'w':
 		a.TakeCount()
 		a.ShowWhichKey = true
+	case k.Type == KeyRune && r == 'c':
+		a.TakeCount()
+		a.OpenCalendar()
 	case k.Type == KeyRune && r == ',':
 		a.TakeCount()
 		a.OpenSettings()
