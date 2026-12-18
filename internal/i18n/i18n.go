@@ -89,6 +89,13 @@ type Strings struct {
 	SidebarShown    string
 	SidebarHidden   string
 	PALSidebar      string
+	PALTrouble      string
+	TroubleTitle    string
+	TroubleOverdue  string
+	TroubleHigh     string
+	TroubleUndated  string
+	TroubleEmpty    string
+	TroubleHint     string
 	NewHint         string
 	EmptyNone       string
 	EmptyFilter     string
@@ -197,6 +204,13 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	SidebarShown:      "Sol panel gösteriliyor",
 	SidebarHidden:     "Sol panel gizlendi (\\ ile aç)",
 	PALSidebar:        "Sol paneli aç/kapat",
+	PALTrouble:        "Sorun listesi (Trouble)",
+	TroubleTitle:      "Sorun Listesi",
+	TroubleOverdue:    "Gecikmiş görevler",
+	TroubleHigh:       "Yüksek öncelikli",
+	TroubleUndated:    "Tarihsiz görevler",
+	TroubleEmpty:      "Sorun yok",
+	TroubleHint:       "j/k gez · Enter göreve git · Esc kapat",
 	DueToday:          "bugün",
 	DueTomorrow:       "yarın",
 	DueWeek:           "Haftaya",
@@ -283,6 +297,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 		"@bugün / @yarın / @2026-12-20   sona yaz: son tarih",
 		"Tab (eklerken)              son tarih seçimi",
 		"\\ sol paneli aç/kapat",
+		"X                         sorun listesi (trouble)",
 		"q / Ctrl-C                çıkış",
 	},
 	WK1Title:         "Hareket",
@@ -290,7 +305,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	WK2Title:         "Görev",
 	WK2:              []string{"Space     tamamla", "i / o     ekle", "e         düzenle", "dd        sil…"},
 	WK3Title:         "Genel",
-	WK3:              []string{":         palet", "w         bu ekran", ",         ayarlar", "?         yardım"},
+	WK3:              []string{":         palet", "w         bu ekran", ",         ayarlar", "X         sorun listesi", "?         yardım"},
 	PaletteTitle:     ": Komutlar",
 	PaletteNoRes:     "Sonuç yok",
 	PaletteFoot:      "↑/↓ veya Ctrl-N/P · Enter çalıştır · Esc kapat",
@@ -372,6 +387,13 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	SidebarShown:      "Sidebar shown",
 	SidebarHidden:     "Sidebar hidden (\\ to open)",
 	PALSidebar:        "Toggle sidebar",
+	PALTrouble:        "Trouble list",
+	TroubleTitle:      "Trouble List",
+	TroubleOverdue:    "Overdue tasks",
+	TroubleHigh:       "High priority",
+	TroubleUndated:    "Undated tasks",
+	TroubleEmpty:      "No problems",
+	TroubleHint:       "j/k move · Enter jump · Esc close",
 	DueToday:          "today",
 	DueTomorrow:       "tomorrow",
 	DueWeek:           "In a week",
@@ -458,6 +480,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 		"@today / @tomorrow / @2026-12-20  at end: due date",
 		"Tab (while adding)          choose due date",
 		"\\ toggle sidebar",
+		"X                         trouble list",
 		"q / Ctrl-C                quit",
 	},
 	WK1Title:         "Motion",
@@ -465,7 +488,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	WK2Title:         "Task",
 	WK2:              []string{"Space     toggle done", "i / o     add", "e         edit", "dd        delete…"},
 	WK3Title:         "General",
-	WK3:              []string{":         palette", "w         this popup", ",         settings", "?         help"},
+	WK3:              []string{":         palette", "w         this popup", ",         settings", "X         trouble list", "?         help"},
 	PaletteTitle:     ": Commands",
 	PaletteNoRes:     "No results",
 	PaletteFoot:      "↑/↓ or Ctrl-N/P · Enter run · Esc close",

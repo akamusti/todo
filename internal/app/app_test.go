@@ -867,3 +867,42 @@ func TestPasteRouting(t *testing.T) {
 		t.Fatalf("newline boşluk olmalıydı: %q", a.InputText)
 	}
 }
+
+func TestTroubleGroupsAndJump(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	s := tempStore(t)
+	todayStr := time.Now().Format("2006-01-02")
+	yesterdayStr := time.Now().AddDate(0, 0, -1).Format("2006-01-02")
+	s.Tasks = []store.Task{
+		{Text: "normal"},
+		{Text: "gecikmiş iş", Due: yesterdayStr},
+		{Text: "acil iş", Priority: 3, Due: todayStr},
+		{Text: "bitmiş gecikmiş", Done: true, Due: yesterdayStr},
+		{Text: "hem gecikmiş hem acil", Priority: 3, Due: yesterdayStr},
+	}
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(Key{Type: KeyRune, Rune: 'X'})
+	if !a.ShowTrouble {
+		t.Fatal("X trouble listesini açmalıydı")
+	}
+	groups := a.TroubleGroups()
+	if len(groups) != 3 {
+		t.Fatalf("3 grup olmalıydı (gecikmiş/yüksek/tarihsiz): %+v", groups)
+	}
+	// Gecikmiş grubu: gecikmiş iş + hem gecikmiş hem acil (tekrar yok)
+	if len(groups[0].Items) != 2 {
+		t.Fatalf("gecikmiş grubunda 2 öğe olmalıydı: %+v", groups[0].Items)
+	}
+	// j ile ikinci öğeye (hem gecikmiş hem acil) gel, Enter ile atla
+	a.HandleKey(Key{Type: KeyRune, Rune: 'j'})
+	a.HandleKey(Key{Type: KeyEnter})
+	if a.ShowTrouble {
+		t.Fatal("atlayınca trouble kapanmalıydı")
+	}
+	if cur, ok := a.Current(); !ok || cur.Task.Text != "hem gecikmiş hem acil" {
+		t.Fatalf("Enter göreve atlamalıydı, current=%+v", cur)
+	}
+}

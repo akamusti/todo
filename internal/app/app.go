@@ -80,6 +80,8 @@ type App struct {
 	ShowHelp           bool
 	ShowWhichKey       bool
 	ShowSettings       bool
+	ShowTrouble        bool
+	TroubleIndex       int
 	ShowSidebar        bool
 	SettingsIndex      int
 	ConfirmDelete      bool
@@ -656,6 +658,10 @@ func (a *App) HandleKey(k Key) {
 		a.HandleSettingsKey(k)
 		return
 	}
+	if a.ShowTrouble {
+		a.HandleTroubleKey(k)
+		return
+	}
 	if a.PaletteOpen {
 		a.HandlePaletteKey(k)
 		return
@@ -850,6 +856,9 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == ',':
 		a.TakeCount()
 		a.OpenSettings()
+	case k.Type == KeyRune && r == 'X':
+		a.TakeCount()
+		a.OpenTrouble()
 	case k.Type == KeyRune && r == '\\':
 		a.TakeCount()
 		a.toggleSidebar()

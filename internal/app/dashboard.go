@@ -83,6 +83,8 @@ func (a *App) HandleDashboardKey(k Key) {
 		a.ExecuteDashboard("search")
 	case k.Type == KeyRune && k.Rune == ',':
 		a.OpenSettings()
+	case k.Type == KeyRune && k.Rune == 'X':
+		a.OpenTrouble()
 	case k.Type == KeyRune && k.Rune == 'g':
 		a.DashIndex = 0
 	case k.Type == KeyRune && k.Rune == 'G':

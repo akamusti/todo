@@ -5,9 +5,11 @@ import (
 	todoapp "github.com/akamusti/todo/internal/app"
 	"github.com/akamusti/todo/internal/config"
 	"github.com/akamusti/todo/internal/i18n"
+	"github.com/akamusti/todo/internal/store"
 	"github.com/akamusti/todo/internal/theme"
 	"os"
 	"strings"
+	"time"
 )
 
 // inputWindow: imleç (pos) görünür kalacak şekilde metin penceresini kaydırır.
@@ -191,7 +193,7 @@ func drawWhichKey(c *canvas, w, h int) {
 	if w-8 < fw {
 		fw = w - 8
 	}
-	ix, iy, iw, _ := floatBox(c, w, h, fw, 11, theme.TH.Magenta, "which-key")
+	ix, iy, iw, _ := floatBox(c, w, h, fw, 12, theme.TH.Magenta, "which-key")
 	cols := [][2]string{
 		{i18n.S.WK1Title, joinLines(i18n.S.WK1)},
 		{i18n.S.WK2Title, joinLines(i18n.S.WK2)},
@@ -205,7 +207,7 @@ func drawWhichKey(c *canvas, w, h int) {
 			c.put(iy+1+li, x, theme.TH.Fg+disp(line, colW-1)+theme.Reset)
 		}
 	}
-	c.put(iy+6, ix+1, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
+	c.put(iy+7, ix+1, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
 }
 
 func drawPalette(c *canvas, app *todoapp.App, w, h int) {
@@ -365,4 +367,76 @@ func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
 		}
 	}
 	c.put(iy+5, ix+1, theme.TH.Muted+i18n.S.SettingsHint+theme.Reset)
+}
+
+func drawTroubleFloat(c *canvas, app *todoapp.App, w, h int) {
+	prevBg := c.pushBg(theme.TH.FloatBg)
+	defer c.popBg(prevBg)
+	fw := 64
+	if w-8 < fw {
+		fw = w - 8
+	}
+	type trow struct {
+		text  string
+		flat  int // -1 = grup başlığı
+		group bool
+	}
+	var rows []trow
+	flat := 0
+	for _, g := range app.TroubleGroups() {
+		if len(g.Items) == 0 {
+			continue
+		}
+		rows = append(rows, trow{text: g.Label, flat: -1, group: true})
+		for _, it := range g.Items {
+			prio := " "
+			if it.Task.Priority > 0 && it.Task.Priority < 4 {
+				prio = store.Priorities[it.Task.Priority]
+			}
+			line := "☐ " + prio + " " + it.Task.Text + store.DueSuffix(it.Task.Due, it.Task.Done, time.Now())
+			rows = append(rows, trow{text: line, flat: flat})
+			flat++
+		}
+	}
+	fh := len(rows) + 5
+	if len(rows) == 0 {
+		fh = 6
+	}
+	ix, iy, iw, ih := floatBox(c, w, h, fw, fh, theme.TH.Red, i18n.S.TroubleTitle)
+	avail := ih - 1 // son iç satır ipucuna ayrılır
+	if avail < 1 {
+		avail = 1
+	}
+	if len(rows) == 0 {
+		c.put(iy+1, ix+2, theme.TH.Muted+i18n.S.TroubleEmpty+theme.Reset)
+	} else {
+		selRow := 0
+		for i, r := range rows {
+			if r.flat == app.TroubleIndex {
+				selRow = i
+			}
+		}
+		start := 0
+		if selRow >= avail {
+			start = selRow - avail + 1
+		}
+		if start+avail > len(rows) {
+			start = len(rows) - avail
+			if start < 0 {
+				start = 0
+			}
+		}
+		for vi := 0; vi < avail && start+vi < len(rows); vi++ {
+			r := rows[start+vi]
+			yy := iy + vi
+			if r.group {
+				c.put(yy, ix+1, theme.TH.Red+theme.Bold+r.text+theme.Reset)
+			} else if r.flat == app.TroubleIndex {
+				c.put(yy, ix+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+disp(r.text, iw-4), iw-1)+theme.Reset)
+			} else {
+				c.put(yy, ix+3, theme.TH.Fg+disp(r.text, iw-4)+theme.Reset)
+			}
+		}
+	}
+	c.put(iy+ih-1, ix+1, theme.TH.Muted+i18n.S.TroubleHint+theme.Reset)
 }

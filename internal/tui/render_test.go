@@ -627,3 +627,19 @@ func TestShouldRedrawOnTick(t *testing.T) {
 		t.Fatal("dakika değişince saat tazelenmeliydi")
 	}
 }
+
+func TestTroubleFloatShowsGroups(t *testing.T) {
+	s := tempStore(t)
+	s.Tasks = append(s.Tasks, store.Task{Text: "gecikmiş xyz", Due: time.Now().AddDate(0, 0, -1).Format("2006-01-02")})
+	s.Save()
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.OpenTrouble()
+	out := render(a, 110, 28)
+	if !strings.Contains(out, i18n.S.TroubleTitle) {
+		t.Fatal("trouble başlığı görünmeliydi")
+	}
+	if !strings.Contains(out, "gecikmiş xyz") {
+		t.Fatal("gecikmiş görev trouble listesinde olmalıydı")
+	}
+}

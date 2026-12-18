@@ -33,6 +33,7 @@ func allPaletteActions() []PaletteAction {
 		{i18n.S.PALSearch, "/", "search"},
 		{i18n.S.PALHelp, "?", "help"},
 		{i18n.S.PALWhichKey, "w", "whichkey"},
+		{i18n.S.PALTrouble, "X", "trouble"},
 		{i18n.S.PALClear, "", "clear"},
 		{i18n.S.PALDashboard, "", "dashboard"},
 		{i18n.S.PALSettings, ",", "settings"},
@@ -117,7 +118,7 @@ func (a *App) HandlePaletteKey(k Key) {
 }
 
 func (a *App) ExecutePalette(id string) {
-	if id != "help" && id != "whichkey" && id != "settings" {
+	if id != "help" && id != "whichkey" && id != "settings" && id != "trouble" {
 		a.Dashboard = id == "dashboard"
 	}
 	switch id {
@@ -179,6 +180,8 @@ func (a *App) ExecutePalette(id string) {
 		a.Say(fmt.Sprintf(i18n.S.ClearedFmt, n))
 	case "sidebar":
 		a.toggleSidebar()
+	case "trouble":
+		a.OpenTrouble()
 	case "settings":
 		a.OpenSettings()
 	case "quit":

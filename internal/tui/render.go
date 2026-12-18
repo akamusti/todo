@@ -179,6 +179,9 @@ func render(app *todoapp.App, w, h int) string {
 	if app.ShowSettings {
 		drawSettingsFloat(c, app, w, h)
 	}
+	if app.ShowTrouble {
+		drawTroubleFloat(c, app, w, h)
+	}
 	if app.ShowWhichKey {
 		drawWhichKey(c, w, h)
 	}
@@ -725,6 +728,9 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	}
 	if app.ShowSettings {
 		drawSettingsFloat(c, app, w, h)
+	}
+	if app.ShowTrouble {
+		drawTroubleFloat(c, app, w, h)
 	}
 	if app.ShowWhichKey {
 		drawWhichKey(c, w, h)
