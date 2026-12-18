@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"github.com/akamusti/todo/internal/config"
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/theme"
@@ -32,8 +33,11 @@ func (a *App) HandleSettingsKey(k Key) {
 				i18n.SetLang("tr")
 			}
 			config.Current.Lang = i18n.LangCode()
-			_ = config.Save()
-			a.Say(i18n.S.SavedMsg)
+			if err := config.Save(); err != nil {
+				a.Say(fmt.Sprintf(i18n.S.SaveFailedFmt, err))
+			} else {
+				a.Say(i18n.S.SavedMsg)
+			}
 		case 1: // tema değiştir
 			if config.Current.Theme == "day" {
 				config.Current.Theme = "night"
@@ -41,8 +45,11 @@ func (a *App) HandleSettingsKey(k Key) {
 				config.Current.Theme = "day"
 			}
 			theme.SetTheme(config.Current.Theme)
-			_ = config.Save()
-			a.Say(i18n.S.SavedMsg)
+			if err := config.Save(); err != nil {
+				a.Say(fmt.Sprintf(i18n.S.SaveFailedFmt, err))
+			} else {
+				a.Say(i18n.S.SavedMsg)
+			}
 		case 2:
 			a.ShowSettings = false
 		}
@@ -54,7 +61,10 @@ func (a *App) toggleSidebar() {
 	a.ShowSidebar = !a.ShowSidebar
 	v := a.ShowSidebar
 	config.Current.Sidebar = &v
-	_ = config.Save()
+	if err := config.Save(); err != nil {
+		a.Say(fmt.Sprintf(i18n.S.SaveFailedFmt, err))
+		return
+	}
 	if a.ShowSidebar {
 		a.Say(i18n.S.SidebarShown)
 	} else {

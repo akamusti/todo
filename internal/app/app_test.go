@@ -1066,3 +1066,36 @@ func TestCalendarNavigationAndJump(t *testing.T) {
 		t.Fatalf("gün filtresi yanlış: %+v", vis)
 	}
 }
+
+func TestSettingsSaveFailureSurfaced(t *testing.T) {
+	defer func() {
+		i18n.SetLang("tr")
+		theme.SetTheme("night")
+		config.Current = config.Config{Lang: "tr", Theme: "night"}
+	}()
+	dir := t.TempDir()
+	ro := filepath.Join(dir, "ro")
+	if err := os.Mkdir(ro, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", filepath.Join(ro, "config.json"))
+	if err := os.Chmod(ro, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(ro, 0o755) })
+	config.Current = config.Load()
+
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.OpenSettings()
+	a.HandleKey(Key{Type: KeyEnter}) // dil değiştir -> kaydetme denemesi (başarısız olmalı)
+	if !strings.Contains(a.Message, "permission denied") {
+		t.Fatalf("kayıt hatası kullanıcıya gösterilmeliydi, mesaj=%q", a.Message)
+	}
+	a.ShowSettings = false
+	a.HandleKey(Key{Type: KeyRune, Rune: '\\'})
+	if !strings.Contains(a.Message, "permission denied") {
+		t.Fatalf("sidebar kayıt hatası gösterilmeliydi, mesaj=%q", a.Message)
+	}
+}
