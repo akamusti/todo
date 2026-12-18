@@ -980,3 +980,19 @@ func TestVisualRangeToggleAndDelete(t *testing.T) {
 		t.Fatal("silme sonrası görsel mod kapanmalıydı")
 	}
 }
+
+func TestVisualRangeDeleteMiddleKeepsOutside(t *testing.T) {
+	s := tempStore(t)
+	s.Tasks = append(s.Tasks, store.Task{Text: "dört"})
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('j')) // iki
+	a.HandleKey(keyR('V'))
+	a.HandleKey(keyR('j')) // üç (aralık: iki,üç)
+	a.HandleKey(keyR('d'))
+	a.HandleKey(keyR('y'))
+	if len(s.Tasks) != 2 || s.Tasks[0].Text != "bir" || s.Tasks[1].Text != "dört" {
+		t.Fatalf("yalnızca aralık silinmeliydi (bir,dört kalmalıydı): %+v", s.Tasks)
+	}
+}

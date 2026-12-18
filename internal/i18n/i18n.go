@@ -49,17 +49,18 @@ type Strings struct {
 	InvalidDueFmt     string
 
 	// App mesajları
-	MsgDone         string
-	MsgReopened     string
-	MsgDeletedFmt   string
-	MsgUndo         string
-	MsgNoUndo       string
-	MsgEmptyTask    string
-	MsgAdded        string
-	MsgUpdated      string
-	MsgPriorityFmt  string
-	MsgSearchFmt    string
-	MsgDeleteCancel string
+	MsgDone            string
+	MsgReopened        string
+	MsgDeletedFmt      string
+	MsgDeletedRangeFmt string
+	MsgUndo            string
+	MsgNoUndo          string
+	MsgEmptyTask       string
+	MsgAdded           string
+	MsgUpdated         string
+	MsgPriorityFmt     string
+	MsgSearchFmt       string
+	MsgDeleteCancel    string
 
 	// Dashboard
 	DashSubtitle string
@@ -227,17 +228,18 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	CreatedLabel:      "Oluşturulma",
 	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
-	MsgDone:         "Tamamlandı ✓",
-	MsgReopened:     "Geri alındı",
-	MsgDeletedFmt:   "Silindi: %s  (u = geri al)",
-	MsgUndo:         "Geri alındı (u)",
-	MsgNoUndo:       "Geri alınacak işlem yok",
-	MsgEmptyTask:    "Boş görev eklenmedi",
-	MsgAdded:        "Eklendi",
-	MsgUpdated:      "Güncellendi",
-	MsgPriorityFmt:  "Öncelik: %s",
-	MsgSearchFmt:    "Arama: /%s  (Esc ile temizle)",
-	MsgDeleteCancel: "Silme iptal edildi",
+	MsgDone:            "Tamamlandı ✓",
+	MsgReopened:        "Geri alındı",
+	MsgDeletedFmt:      "Silindi: %s  (u = geri al)",
+	MsgDeletedRangeFmt: "%d görev silindi",
+	MsgUndo:            "Geri alındı (u)",
+	MsgNoUndo:          "Geri alınacak işlem yok",
+	MsgEmptyTask:       "Boş görev eklenmedi",
+	MsgAdded:           "Eklendi",
+	MsgUpdated:         "Güncellendi",
+	MsgPriorityFmt:     "Öncelik: %s",
+	MsgSearchFmt:       "Arama: /%s  (Esc ile temizle)",
+	MsgDeleteCancel:    "Silme iptal edildi",
 
 	DashSubtitle: "Neovim tarzı terminal görev yöneticisi",
 	DashStatsFmt: "✓ %d aktif   ■ %d bitti   ● %d toplam",
@@ -415,17 +417,18 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	CreatedLabel:      "Created",
 	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
-	MsgDone:         "Completed ✓",
-	MsgReopened:     "Reopened",
-	MsgDeletedFmt:   "Deleted: %s  (u = undo)",
-	MsgUndo:         "Undone (u)",
-	MsgNoUndo:       "Nothing to undo",
-	MsgEmptyTask:    "Empty task not added",
-	MsgAdded:        "Added",
-	MsgUpdated:      "Updated",
-	MsgPriorityFmt:  "Priority: %s",
-	MsgSearchFmt:    "Search: /%s  (Esc to clear)",
-	MsgDeleteCancel: "Delete cancelled",
+	MsgDone:            "Completed ✓",
+	MsgReopened:        "Reopened",
+	MsgDeletedFmt:      "Deleted: %s  (u = undo)",
+	MsgDeletedRangeFmt: "%d tasks deleted",
+	MsgUndo:            "Undone (u)",
+	MsgNoUndo:          "Nothing to undo",
+	MsgEmptyTask:       "Empty task not added",
+	MsgAdded:           "Added",
+	MsgUpdated:         "Updated",
+	MsgPriorityFmt:     "Priority: %s",
+	MsgSearchFmt:       "Search: /%s  (Esc to clear)",
+	MsgDeleteCancel:    "Delete cancelled",
 
 	DashSubtitle: "Neovim-style terminal task manager",
 	DashStatsFmt: "✓ %d active   ■ %d done   ● %d total",

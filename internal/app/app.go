@@ -62,50 +62,51 @@ type DueOption struct {
 }
 
 type App struct {
-	Store              *store.Store
-	Cursor             int // görünen listedeki index
-	Offset             int
-	FilterMode         int
-	Query              string
-	PrevQuery          string // arama iptalinde geri yüklenecek sorgu
-	Count              string // vim sayı öneki, örn "12j"
-	Pending            string // bekleyen tuş: "g" veya "d"
-	InputMode          string // "", "add", "edit", "search"
-	InputText          []rune
-	InputPos           int
-	AddBelowIdx        int  // add modunda gerçek index (altına eklenecek görev); -1 = sona
-	AddAbove           bool // true ise AddBelowIdx'in ÜSTÜNE ekle
-	Message            string
-	MessageUntil       time.Time
-	ShowHelp           bool
-	ShowWhichKey       bool
-	ShowSettings       bool
-	ShowTrouble        bool
-	Visual             bool
-	VisualAnchor       int
-	TroubleIndex       int
-	ShowSidebar        bool
-	SettingsIndex      int
-	ConfirmDelete      bool
-	PendingDeleteCount int
-	PaletteOpen        bool
-	PaletteQuery       []rune
-	PaletteIndex       int
-	UndoStack          [][]store.Task
-	Quit               bool
-	TermHeight         int // sayfa hesabı için (0 ise 24 sayılır)
-	InputDueIdx        int
-	InputDueTouched    bool
-	InputDueOptions    []DueOption
-	InputDueCustom     bool
-	InputDueValue      string
-	InputDueError      string
-	savedDueText       []rune
-	savedDueIdx        int
-	savedDueTouched    bool
-	savedDuePos        int
-	Dashboard          bool // LazyVim açılış ekranı (start screen)
-	DashIndex          int
+	Store                *store.Store
+	Cursor               int // görünen listedeki index
+	Offset               int
+	FilterMode           int
+	Query                string
+	PrevQuery            string // arama iptalinde geri yüklenecek sorgu
+	Count                string // vim sayı öneki, örn "12j"
+	Pending              string // bekleyen tuş: "g" veya "d"
+	InputMode            string // "", "add", "edit", "search"
+	InputText            []rune
+	InputPos             int
+	AddBelowIdx          int  // add modunda gerçek index (altına eklenecek görev); -1 = sona
+	AddAbove             bool // true ise AddBelowIdx'in ÜSTÜNE ekle
+	Message              string
+	MessageUntil         time.Time
+	ShowHelp             bool
+	ShowWhichKey         bool
+	ShowSettings         bool
+	ShowTrouble          bool
+	Visual               bool
+	VisualAnchor         int
+	TroubleIndex         int
+	ShowSidebar          bool
+	SettingsIndex        int
+	ConfirmDelete        bool
+	PendingDeleteCount   int
+	PendingDeleteIndices []int // görsel aralık silmede gerçek indeksler
+	PaletteOpen          bool
+	PaletteQuery         []rune
+	PaletteIndex         int
+	UndoStack            [][]store.Task
+	Quit                 bool
+	TermHeight           int // sayfa hesabı için (0 ise 24 sayılır)
+	InputDueIdx          int
+	InputDueTouched      bool
+	InputDueOptions      []DueOption
+	InputDueCustom       bool
+	InputDueValue        string
+	InputDueError        string
+	savedDueText         []rune
+	savedDueIdx          int
+	savedDueTouched      bool
+	savedDuePos          int
+	Dashboard            bool // LazyVim açılış ekranı (start screen)
+	DashIndex            int
 }
 
 func NewApp(s *store.Store) *App {
@@ -725,6 +726,23 @@ func (a *App) HandleKey(k Key) {
 		switch {
 		case k.Type == KeyEnter || (k.Type == KeyRune && (k.Rune == 'y' || k.Rune == 'Y')):
 			a.ConfirmDelete = false
+			if len(a.PendingDeleteIndices) > 0 {
+				// Görsel aralık: gerçek indeksleri sondan başa sil (kayma olmasın).
+				idxs := a.PendingDeleteIndices
+				a.PendingDeleteIndices = nil
+				a.Snapshot()
+				for i := len(idxs) - 1; i >= 0; i-- {
+					idx := idxs[i]
+					a.Store.Tasks = append(a.Store.Tasks[:idx], a.Store.Tasks[idx+1:]...)
+				}
+				a.Visual = false
+				if !a.saveOK() {
+					return
+				}
+				a.ClampCursor()
+				a.Say(fmt.Sprintf(i18n.S.MsgDeletedRangeFmt, len(idxs)))
+				break
+			}
 			n := a.PendingDeleteCount
 			if n < 1 {
 				n = 1
@@ -737,6 +755,7 @@ func (a *App) HandleKey(k Key) {
 		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
 			a.ConfirmDelete = false
 			a.PendingDeleteCount = 0
+			a.PendingDeleteIndices = nil
 			a.Say(i18n.S.MsgDeleteCancel)
 		}
 		return
@@ -854,7 +873,13 @@ func (a *App) HandleKey(k Key) {
 	case a.Visual && k.Type == KeyRune && r == 'd':
 		a.TakeCount()
 		if _, ok := a.Current(); ok {
-			a.PendingDeleteCount = a.VisualRangeLen()
+			vis := a.Visible()
+			lo, hi := a.visualRange()
+			a.PendingDeleteIndices = nil
+			for pos := lo; pos <= hi; pos++ {
+				a.PendingDeleteIndices = append(a.PendingDeleteIndices, vis[pos].Index)
+			}
+			a.PendingDeleteCount = len(a.PendingDeleteIndices)
 			a.ConfirmDelete = true
 		}
 	case k.Type == KeyRune && r == 'V':
