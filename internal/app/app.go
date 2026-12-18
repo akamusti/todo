@@ -81,6 +81,8 @@ type App struct {
 	ShowWhichKey       bool
 	ShowSettings       bool
 	ShowTrouble        bool
+	Visual             bool
+	VisualAnchor       int
 	TroubleIndex       int
 	ShowSidebar        bool
 	SettingsIndex      int
@@ -192,6 +194,59 @@ func (a *App) MoveCursor(delta int) {
 	a.ClampCursor()
 	a.Cursor += delta
 	a.ClampCursor()
+}
+
+// VisualRangeLen: görsel seçim aralığındaki görev sayısı.
+func (a *App) VisualRangeLen() int {
+	vis := a.Visible()
+	if len(vis) == 0 {
+		return 0
+	}
+	lo, hi := a.visualRange()
+	return hi - lo + 1
+}
+
+func (a *App) visualRange() (int, int) {
+	n := len(a.Visible())
+	if n == 0 {
+		return 0, -1
+	}
+	a.ClampCursor()
+	lo, hi := a.VisualAnchor, a.Cursor
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	if lo < 0 {
+		lo = 0
+	}
+	if hi > n-1 {
+		hi = n - 1
+	}
+	if lo > n-1 {
+		lo = n - 1
+	}
+	return lo, hi
+}
+
+func (a *App) toggleRange() {
+	vis := a.Visible()
+	if len(vis) == 0 {
+		return
+	}
+	lo, hi := a.visualRange()
+	a.Snapshot()
+	for pos := lo; pos <= hi; pos++ {
+		t := vis[pos].Task
+		t.Done = !t.Done
+	}
+	if !a.saveOK() {
+		return
+	}
+	if vis[lo].Task.Done {
+		a.Say(i18n.S.MsgDone)
+	} else {
+		a.Say(i18n.S.MsgReopened)
+	}
 }
 
 func (a *App) ToggleCurrent() {
@@ -678,6 +733,7 @@ func (a *App) HandleKey(k Key) {
 			for i := 0; i < n; i++ {
 				a.deleteCurrentLocked()
 			}
+			a.Visual = false
 		case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && (k.Rune == 'n' || k.Rune == 'N')):
 			a.ConfirmDelete = false
 			a.PendingDeleteCount = 0
@@ -792,6 +848,24 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyPgUp:
 		a.MoveCursor(-page)
 		a.Count = ""
+	case a.Visual && k.Type == KeyRune && (r == ' ' || r == 'x' || r == 'l'):
+		a.TakeCount()
+		a.toggleRange()
+	case a.Visual && k.Type == KeyRune && r == 'd':
+		a.TakeCount()
+		if _, ok := a.Current(); ok {
+			a.PendingDeleteCount = a.VisualRangeLen()
+			a.ConfirmDelete = true
+		}
+	case k.Type == KeyRune && r == 'V':
+		a.TakeCount()
+		a.ClampCursor()
+		if a.Visual {
+			a.Visual = false
+		} else {
+			a.Visual = true
+			a.VisualAnchor = a.Cursor
+		}
 	case k.Type == KeyRune && (r == ' ' || r == 'x' || r == 'l'):
 		a.TakeCount()
 		a.ToggleCurrent()
@@ -862,6 +936,10 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == '\\':
 		a.TakeCount()
 		a.toggleSidebar()
+	case a.Visual && k.Type == KeyEsc:
+		a.Visual = false
+	case a.Visual && k.Type == KeyRune && r == 'q':
+		a.Visual = false
 	case k.Type == KeyEsc:
 		a.Query = ""
 		a.Count = ""

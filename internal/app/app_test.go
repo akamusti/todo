@@ -943,3 +943,40 @@ func TestPaletteUnifiedSearchAndJump(t *testing.T) {
 		t.Fatalf("Enter göreve atlamalıydı, current=%+v", cur)
 	}
 }
+
+func TestVisualRangeToggleAndDelete(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+
+	a.HandleKey(keyR('V'))
+	if !a.Visual {
+		t.Fatal("V görsel modu açmalıydı")
+	}
+	a.HandleKey(keyR('j'))
+	a.HandleKey(keyR('j'))
+	a.HandleKey(keyR(' '))
+	for i, task := range s.Tasks {
+		if !task.Done {
+			t.Fatalf("aralık (0-2) tamamlanmalıydı, görev %d: %+v", i, task)
+		}
+	}
+	a.HandleKey(keyR(' '))
+	for _, task := range s.Tasks {
+		if task.Done {
+			t.Fatalf("ikinci Space aralığı geri almalıydı: %+v", task)
+		}
+	}
+	// Görsel aralık silme: imleç 2'de, anchor 0 -> hepsini sil onayı çıkar
+	a.HandleKey(keyR('d'))
+	if !a.ConfirmDelete || a.PendingDeleteCount != 3 {
+		t.Fatalf("aralık silme onay popuptı açılmalıydı: confirm=%v count=%d", a.ConfirmDelete, a.PendingDeleteCount)
+	}
+	a.HandleKey(keyR('y'))
+	if len(s.Tasks) != 0 {
+		t.Fatalf("aralık silinmeliydi: %+v", s.Tasks)
+	}
+	if a.Visual {
+		t.Fatal("silme sonrası görsel mod kapanmalıydı")
+	}
+}

@@ -106,30 +106,32 @@ type Strings struct {
 	CmdlineHint     string
 
 	// Popup'lar
-	InputNewTitle    string
-	InputEditTitle   string
-	InputHint        string
-	SearchTitle      string
-	ConfirmTitle     string
-	ConfirmText      string
-	ConfirmYes       string
-	ConfirmNo        string
-	HelpTitle        string
-	HelpClose        string
-	HelpLines        []string
-	WK1Title         string
-	WK1              []string
-	WK2Title         string
-	WK2              []string
-	WK3Title         string
-	WK3              []string
-	PaletteTitle     string
-	PaletteNoRes     string
-	PaletteFoot      string
-	ClassicCountsFmt string
-	ClassicEmpty     string
-	ClassicFoot      string
-	TooSmall         string
+	InputNewTitle     string
+	InputEditTitle    string
+	InputHint         string
+	SearchTitle       string
+	ConfirmTitle      string
+	ConfirmText       string
+	ConfirmRangeFmt   string
+	VisualSelectedFmt string
+	ConfirmYes        string
+	ConfirmNo         string
+	HelpTitle         string
+	HelpClose         string
+	HelpLines         []string
+	WK1Title          string
+	WK1               []string
+	WK2Title          string
+	WK2               []string
+	WK3Title          string
+	WK3               []string
+	PaletteTitle      string
+	PaletteNoRes      string
+	PaletteFoot       string
+	ClassicCountsFmt  string
+	ClassicEmpty      string
+	ClassicFoot       string
+	TooSmall          string
 
 	// Palet öğeleri
 	PALAdd       string
@@ -269,16 +271,18 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	EmptyHintTab:    "Tab ile filtreyi değiştir",
 	CmdlineHint:     "j/k hareket · Space tamamla · i ekle · : palet · ? yardım",
 
-	InputNewTitle:  "+ Yeni görev",
-	InputEditTitle: "✎ Görevi düzenle",
-	InputHint:      "Enter kaydet · Esc iptal · Tab son tarih · Ctrl-U sil",
-	SearchTitle:    "/ Ara",
-	ConfirmTitle:   "⚠ Sil?",
-	ConfirmText:    "Bu görev silinsin mi?",
-	ConfirmYes:     "[y] Evet",
-	ConfirmNo:      "[n] Hayır (Esc)",
-	HelpTitle:      "? Kısayollar",
-	HelpClose:      "Kapatmak için herhangi bir tuş",
+	InputNewTitle:     "+ Yeni görev",
+	InputEditTitle:    "✎ Görevi düzenle",
+	InputHint:         "Enter kaydet · Esc iptal · Tab son tarih · Ctrl-U sil",
+	SearchTitle:       "/ Ara",
+	ConfirmTitle:      "⚠ Sil?",
+	ConfirmText:       "Bu görev silinsin mi?",
+	ConfirmRangeFmt:   "%d görev silinsin mi?",
+	VisualSelectedFmt: "%d görev seçili",
+	ConfirmYes:        "[y] Evet",
+	ConfirmNo:         "[n] Hayır (Esc)",
+	HelpTitle:         "? Kısayollar",
+	HelpClose:         "Kapatmak için herhangi bir tuş",
 	HelpLines: []string{
 		"j / ↓ ,  k / ↑            aşağı / yukarı",
 		"gg ,  G / $               en üst / en alt",
@@ -302,12 +306,13 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 		"Tab (eklerken)              son tarih seçimi",
 		"\\ sol paneli aç/kapat",
 		"X                         sorun listesi (trouble)",
+		"V                         görsel aralık seçimi",
 		"q / Ctrl-C                çıkış",
 	},
 	WK1Title:         "Hareket",
 	WK1:              []string{"j/k       aşağı/yukarı", "gg / G    baş/son", "H M L     üst/orta/alt", "5j , 12k  sayı ile"},
 	WK2Title:         "Görev",
-	WK2:              []string{"Space     tamamla", "i / o     ekle", "e         düzenle", "dd        sil…"},
+	WK2:              []string{"Space     tamamla", "i / o     ekle", "e         düzenle", "dd        sil…", "V         aralık seç"},
 	WK3Title:         "Genel",
 	WK3:              []string{":         palet", "w         bu ekran", ",         ayarlar", "X         sorun listesi", "?         yardım"},
 	PaletteTitle:     ": Komutlar",
@@ -454,16 +459,18 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	EmptyHintTab:    "Tab to change filter",
 	CmdlineHint:     "j/k move · Space done · i add · : palette · ? help",
 
-	InputNewTitle:  "+ New task",
-	InputEditTitle: "✎ Edit task",
-	InputHint:      "Enter save · Esc cancel · Tab due date · Ctrl-U clear",
-	SearchTitle:    "/ Search",
-	ConfirmTitle:   "⚠ Delete?",
-	ConfirmText:    "Delete this task?",
-	ConfirmYes:     "[y] Yes",
-	ConfirmNo:      "[n] No (Esc)",
-	HelpTitle:      "? Shortcuts",
-	HelpClose:      "Press any key to close",
+	InputNewTitle:     "+ New task",
+	InputEditTitle:    "✎ Edit task",
+	InputHint:         "Enter save · Esc cancel · Tab due date · Ctrl-U clear",
+	SearchTitle:       "/ Search",
+	ConfirmTitle:      "⚠ Delete?",
+	ConfirmText:       "Delete this task?",
+	ConfirmRangeFmt:   "Delete %d tasks?",
+	VisualSelectedFmt: "%d tasks selected",
+	ConfirmYes:        "[y] Yes",
+	ConfirmNo:         "[n] No (Esc)",
+	HelpTitle:         "? Shortcuts",
+	HelpClose:         "Press any key to close",
 	HelpLines: []string{
 		"j / ↓ ,  k / ↑            down / up",
 		"gg ,  G / $               top / bottom",
@@ -487,12 +494,13 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 		"Tab (while adding)          choose due date",
 		"\\ toggle sidebar",
 		"X                         trouble list",
+		"V                         visual range selection",
 		"q / Ctrl-C                quit",
 	},
 	WK1Title:         "Motion",
 	WK1:              []string{"j/k       down/up", "gg / G    top/bottom", "H M L     top/mid/bottom", "5j , 12k  with count"},
 	WK2Title:         "Task",
-	WK2:              []string{"Space     toggle done", "i / o     add", "e         edit", "dd        delete…"},
+	WK2:              []string{"Space     toggle done", "i / o     add", "e         edit", "dd        delete…", "V         visual range"},
 	WK3Title:         "General",
 	WK3:              []string{":         palette", "w         this popup", ",         settings", "X         trouble list", "?         help"},
 	PaletteTitle:     ": Commands",

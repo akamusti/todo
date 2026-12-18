@@ -393,6 +393,14 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 			}
 		}
 		suffix := store.DueSuffix(t.Due, t.Done, time.Now())
+		inRange := false
+		if app.Visual {
+			lo, hi := app.VisualAnchor, app.Cursor
+			if lo > hi {
+				lo, hi = hi, lo
+			}
+			inRange = pos >= lo && pos <= hi
+		}
 		textW := mainW - 12 - dispLen(suffix)
 		text := disp(t.Text, textW)
 		sufColor := theme.TH.Muted
@@ -413,6 +421,9 @@ func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.Vis
 			c.put(y, mainX, theme.TH.BlueBg+theme.TH.Black+"●"+theme.Reset)
 			line := num + checkbox + " " + prio + " " + text + suffix
 			c.put(y, mainX+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight(line, mainW-1)+theme.Reset)
+		} else if inRange {
+			line := num + checkbox + " " + prio + " " + text + suffix
+			c.put(y, mainX+1, theme.TH.SelBg+theme.TH.Fg+padRight(line, mainW-1)+theme.Reset)
 		} else if t.Done {
 			c.put(y, mainX+1, theme.TH.Muted+num+theme.Reset)
 			c.put(y, mainX+5, theme.TH.Green+checkbox+" "+theme.Reset)
@@ -526,6 +537,8 @@ func drawCmdline(c *canvas, app *todoapp.App, w, h int) {
 		text = app.Message
 	} else if app.Count != "" || app.Pending != "" {
 		text = app.Count + app.Pending
+	} else if app.Visual {
+		text = fmt.Sprintf(i18n.S.VisualSelectedFmt, app.VisualRangeLen())
 	} else if !app.Dashboard {
 		text = i18n.S.CmdlineHint
 	}

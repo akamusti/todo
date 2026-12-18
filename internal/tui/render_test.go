@@ -669,3 +669,20 @@ func TestPalettePreviewShowsTaskDetails(t *testing.T) {
 		t.Fatal("önizlemede due tarihi olmalıydı")
 	}
 }
+
+func TestVisualRangeHighlight(t *testing.T) {
+	if theme.TH.SelBg == "" {
+		t.Skip("NO_COLOR ortamında arka plan yok")
+	}
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.Visual = true
+	a.VisualAnchor = 0
+	a.Cursor = 1
+	out := render(a, 110, 28)
+	// sekme + sidebar + seçili satır + aralık satırı = en az 4 SelBg kullanımı
+	if n := strings.Count(out, theme.TH.SelBg); n < 4 {
+		t.Fatalf("aralık satırı SelBg ile vurgulanmalıydı (sayı=%d)", n)
+	}
+}

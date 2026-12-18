@@ -179,7 +179,9 @@ func drawConfirmFloat(c *canvas, app *todoapp.App, w, h int) {
 	}
 	ix, iy, iw, _ := floatBox(c, w, h, fw, 7, theme.TH.Red, i18n.S.ConfirmTitle)
 	text := i18n.S.ConfirmText
-	if cur, ok := app.Current(); ok {
+	if app.PendingDeleteCount > 1 {
+		text = fmt.Sprintf(i18n.S.ConfirmRangeFmt, app.PendingDeleteCount)
+	} else if cur, ok := app.Current(); ok {
 		text = disp(cur.Task.Text, iw-4)
 	}
 	c.put(iy+1, ix+1, theme.TH.Fg+text+theme.Reset)
