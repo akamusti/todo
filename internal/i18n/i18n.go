@@ -159,11 +159,11 @@ var trStrings = Strings{
 
 Kullanım:
   todo                          arayüzü aç
-  todo add [-p 0-3] METİN...    görev ekle (p: 1 düşük · 2 orta · 3 yüksek)
-  todo list [all|active|done]   görevleri listele
+  todo add [-p 0-3] [--due TARİH] METİN...  görev ekle (p: 1 düşük · 2 orta · 3 yüksek)
+  todo list [all|active|done|today|tomorrow|overdue]  görevleri listele
   todo done NO...               görevi/leri bitir
   todo undone NO...             bitmişi geri al
-  todo edit NO METİN...         görevi düzenle
+  todo edit NO [--due TARİH|none] METİN...  görevi düzenle
   todo rm NO...                 görevi/leri sil
   todo clear-done               bitmişlerin hepsini temizle
   todo --help                   bu yardım
@@ -334,11 +334,11 @@ var enStrings = Strings{
 
 Usage:
   todo                          open the interface
-  todo add [-p 0-3] TEXT...     add task (p: 1 low · 2 medium · 3 high)
-  todo list [all|active|done]   list tasks
+  todo add [-p 0-3] [--due DATE] TEXT...  add task (p: 1 low · 2 medium · 3 high)
+  todo list [all|active|done|today|tomorrow|overdue]  list tasks
   todo done NO...               mark task(s) done
   todo undone NO...             reopen task(s)
-  todo edit NO TEXT...          edit a task
+  todo edit NO [--due DATE|none] TEXT...  edit a task
   todo rm NO...                 delete task(s)
   todo clear-done               remove all completed tasks
   todo --help                   this help

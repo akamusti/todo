@@ -74,6 +74,9 @@ func TestCLIOddArgs(t *testing.T) {
 		var out, errb bytes.Buffer
 		return runWithFile(p, vars, &out, &errb), out.String(), errb.String()
 	}
+	if _, out, _ := run("--help"); !strings.Contains(out, "--due") {
+		t.Fatal("yardım metni --due kullanımını anlatmalıydı")
+	}
 	// Alt komut --help yardım basmalı, hata vermemeli
 	for _, cmd := range []string{"list", "add", "done", "rm", "edit"} {
 		if code, out, _ := run(cmd, "--help"); code != 0 || !strings.Contains(out, "Kullanım") {
