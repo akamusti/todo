@@ -198,6 +198,14 @@ func render(app *todoapp.App, w, h int) string {
 
 const sideW = 27 // sidebar genişliği (ayraç dahil değil)
 
+// mainXFor: ana pencerenin sol sütunu (panel gizliyken 1).
+func mainXFor(app *todoapp.App) int {
+	if app.ShowSidebar {
+		return sideW + 1
+	}
+	return 1
+}
+
 func drawEditor(c *canvas, app *todoapp.App, w, h int) {
 	vis := app.Visible()
 	listTop := 2
@@ -219,11 +227,13 @@ func drawEditor(c *canvas, app *todoapp.App, w, h int) {
 
 	drawTabline(c, app, w)
 	drawWinbar(c, app, w)
-	// Sidebar ayracı
-	for y := 1; y < cmdY; y++ {
-		c.put(y, sideW, theme.TH.Border+"│"+theme.Reset)
+	if app.ShowSidebar {
+		// Sidebar ayracı
+		for y := 1; y < cmdY; y++ {
+			c.put(y, sideW, theme.TH.Border+"│"+theme.Reset)
+		}
+		drawSidebar(c, app, cmdY)
 	}
-	drawSidebar(c, app, cmdY)
 	drawTaskList(c, app, w, listTop, cmdY, vis, page)
 }
 
@@ -251,15 +261,16 @@ func drawTabline(c *canvas, app *todoapp.App, w int) {
 }
 
 func drawWinbar(c *canvas, app *todoapp.App, w int) {
-	// Sol: sidebar başlığı · Sağ: ana pencere başlığı (winbar)
-	c.put(1, 1, theme.TH.Cyan+theme.Bold+i18n.S.TasksTitle+theme.Reset)
-	c.put(1, sideW+2, theme.TH.Green+theme.Bold+"✓ "+i18n.S.TasksTitle+theme.Reset)
+	mx := mainXFor(app)
+	if app.ShowSidebar {
+		c.put(1, 1, theme.TH.Cyan+theme.Bold+i18n.S.TasksTitle+theme.Reset)
+	}
+	c.put(1, mx+1, theme.TH.Green+theme.Bold+"✓ "+i18n.S.TasksTitle+theme.Reset)
 	file := "  todos.json"
 	if app.Query != "" {
 		file += "  /" + app.Query
 	}
-	c.put(1, sideW+2+dispLen("✓ "+i18n.S.TasksTitle), theme.TH.Muted+disp(file, w-sideW-12)+theme.Reset)
-	c.put(1, sideW+1, " "+theme.Reset)
+	c.put(1, mx+1+dispLen("✓ "+i18n.S.TasksTitle), theme.TH.Muted+disp(file, w-mx-12)+theme.Reset)
 }
 
 func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
@@ -328,7 +339,7 @@ func drawSidebar(c *canvas, app *todoapp.App, cmdY int) {
 }
 
 func drawTaskList(c *canvas, app *todoapp.App, w, top, cmdY int, vis []store.VisibleItem, page int) {
-	mainX := sideW + 1
+	mainX := mainXFor(app)
 	mainW := w - mainX
 	if len(vis) == 0 {
 		empty := i18n.S.EmptyNone

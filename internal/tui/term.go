@@ -357,7 +357,7 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 			}
 			return
 		}
-		if cx < sideW { // sidebar filtre satırları (ekran satırı 4,5,6)
+		if a.ShowSidebar && cx < sideW { // sidebar filtre satırları (ekran satırı 4,5,6)
 			if cy >= 4 && cy <= 6 {
 				setFilter(cy - 4)
 			}

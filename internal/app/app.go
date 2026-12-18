@@ -77,6 +77,7 @@ type App struct {
 	ShowHelp           bool
 	ShowWhichKey       bool
 	ShowSettings       bool
+	ShowSidebar        bool
 	SettingsIndex      int
 	ConfirmDelete      bool
 	PendingDeleteCount int
@@ -101,7 +102,7 @@ type App struct {
 }
 
 func NewApp(s *store.Store) *App {
-	return &App{Store: s, AddBelowIdx: -1, TermHeight: 24, Dashboard: true}
+	return &App{Store: s, AddBelowIdx: -1, TermHeight: 24, Dashboard: true, ShowSidebar: true}
 }
 
 func (a *App) Visible() []store.VisibleItem {
@@ -788,6 +789,14 @@ func (a *App) HandleKey(k Key) {
 	case k.Type == KeyRune && r == ',':
 		a.TakeCount()
 		a.OpenSettings()
+	case k.Type == KeyRune && r == '\\':
+		a.TakeCount()
+		a.ShowSidebar = !a.ShowSidebar
+		if a.ShowSidebar {
+			a.Say(i18n.S.SidebarShown)
+		} else {
+			a.Say(i18n.S.SidebarHidden)
+		}
 	case k.Type == KeyEsc:
 		a.Query = ""
 		a.Count = ""

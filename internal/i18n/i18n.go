@@ -86,6 +86,9 @@ type Strings struct {
 	StatDone        string
 	SidebarFoot1    string
 	SidebarFoot2    string
+	SidebarShown    string
+	SidebarHidden   string
+	PALSidebar      string
 	NewHint         string
 	EmptyNone       string
 	EmptyFilter     string
@@ -191,6 +194,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	ErrFileEmpty:      "Dosya yolu boş olamaz (--file=...).",
 	ErrFilterConflict: "Filtre birden çok kez verilemez: %s",
 	ErrExternalChange: "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
+	SidebarShown:      "Sol panel gösteriliyor",
+	SidebarHidden:     "Sol panel gizlendi (\\ ile aç)",
+	PALSidebar:        "Sol paneli aç/kapat",
 	DueToday:          "bugün",
 	DueTomorrow:       "yarın",
 	DueWeek:           "Haftaya",
@@ -237,7 +243,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	StatActive:      "aktif",
 	StatDone:        "biten",
 	SidebarFoot1:    ": palet · w tuşlar",
-	SidebarFoot2:    "? yardım · q çıkış",
+	SidebarFoot2:    "\\ panel · ? yardım",
 	NewHint:         "+ yeni (i) ",
 	EmptyNone:       "○  Henüz görev yok",
 	EmptyFilter:     "∅  Bu filtrede görev yok",
@@ -276,6 +282,7 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 		"?                         bu yardım",
 		"@bugün / @yarın / @2026-12-20   sona yaz: son tarih",
 		"Tab (eklerken)              son tarih seçimi",
+		"\\ sol paneli aç/kapat",
 		"q / Ctrl-C                çıkış",
 	},
 	WK1Title:         "Hareket",
@@ -362,6 +369,9 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	ErrFileEmpty:      "File path must not be empty (--file=...).",
 	ErrFilterConflict: "Filter specified multiple times: %s",
 	ErrExternalChange: "file was changed by another program (data reloaded)",
+	SidebarShown:      "Sidebar shown",
+	SidebarHidden:     "Sidebar hidden (\\ to open)",
+	PALSidebar:        "Toggle sidebar",
 	DueToday:          "today",
 	DueTomorrow:       "tomorrow",
 	DueWeek:           "In a week",
@@ -408,7 +418,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	StatActive:      "active",
 	StatDone:        "done",
 	SidebarFoot1:    ": palette · w keys",
-	SidebarFoot2:    "? help · q quit",
+	SidebarFoot2:    "\\ panel · ? help",
 	NewHint:         "+ new (i) ",
 	EmptyNone:       "○  No tasks yet",
 	EmptyFilter:     "∅  No tasks in this filter",
@@ -447,6 +457,7 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 		"?                         this help",
 		"@today / @tomorrow / @2026-12-20  at end: due date",
 		"Tab (while adding)          choose due date",
+		"\\ toggle sidebar",
 		"q / Ctrl-C                quit",
 	},
 	WK1Title:         "Motion",

@@ -763,3 +763,24 @@ func TestCustomDateTabAwayOverridesStoredValue(t *testing.T) {
 		}
 	}
 }
+
+func TestSidebarToggleKeyAndPalette(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	if !a.ShowSidebar {
+		t.Fatal("panel varsayılan açık olmalıydı")
+	}
+	a.HandleKey(Key{Type: KeyRune, Rune: '\\'})
+	if a.ShowSidebar {
+		t.Fatal("\\ paneli gizlemeliydi")
+	}
+	a.HandleKey(Key{Type: KeyRune, Rune: '\\'})
+	if !a.ShowSidebar {
+		t.Fatal("\\ paneli geri açmalıydı")
+	}
+	a.ExecutePalette("sidebar")
+	if a.ShowSidebar {
+		t.Fatal("palet eylemi paneli gizlemeliydi")
+	}
+}

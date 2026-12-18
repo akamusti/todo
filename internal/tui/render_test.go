@@ -544,3 +544,18 @@ func TestCustomDateErrorTruncatedToFloat(t *testing.T) {
 		t.Fatal("hata metni float kutusuna sığacak şekilde kırpılmalıydı")
 	}
 }
+
+func TestSidebarHiddenRender(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.ShowSidebar = false
+	out := render(a, 110, 28)
+	if strings.Contains(out, "FİLTRE") {
+		t.Fatal("gizli panelde FİLTRE başlığı çizilmemeliydi")
+	}
+	lines := simulateScreen(out, 110, 28)
+	if joined := strings.Join(lines, "\n"); !strings.Contains(joined, "bir") {
+		t.Fatal("gizli panelde görevler yine görünmeliydi")
+	}
+}

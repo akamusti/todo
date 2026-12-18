@@ -36,6 +36,7 @@ func allPaletteActions() []PaletteAction {
 		{i18n.S.PALClear, "", "clear"},
 		{i18n.S.PALDashboard, "", "dashboard"},
 		{i18n.S.PALSettings, ",", "settings"},
+		{i18n.S.PALSidebar, "\\", "sidebar"},
 		{i18n.S.PALQuit, "q", "quit"},
 	}
 }
@@ -173,6 +174,13 @@ func (a *App) ExecutePalette(id string) {
 		}
 		a.ClampCursor()
 		a.Say(fmt.Sprintf(i18n.S.ClearedFmt, n))
+	case "sidebar":
+		a.ShowSidebar = !a.ShowSidebar
+		if a.ShowSidebar {
+			a.Say(i18n.S.SidebarShown)
+		} else {
+			a.Say(i18n.S.SidebarHidden)
+		}
 	case "settings":
 		a.OpenSettings()
 	case "quit":
