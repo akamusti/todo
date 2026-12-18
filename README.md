@@ -83,6 +83,7 @@ FİLTRE       │  1 ☐ * Neovim kısayollarını dene: j / k / gg / G · bugü
 - **Command palette (`:`)** searches actions *and* tasks, with a details preview pane
 - **Due dates** — `today / tomorrow / in a week / custom date`, with Today, Tomorrow and
   Overdue views; colour-coded labels (overdue in red)
+- **Deadline countdown** — the dashboard shows the nearest due date ("3 days left"; overdue in red)
 - **Calendar tab** — month view as a regular editor tab (`c`): navigate days/weeks/months, `Enter` opens that day's tasks
 - **Priorities** — none → `↓` low → `*` medium → `!` high
 - **Bilingual UI** — Turkish and English, switchable in the Settings menu (`,`) and remembered
@@ -227,7 +228,7 @@ Views:
 - **Tomorrow** — due tomorrow
 - **Overdue** — due before today
 
-Date views only show unfinished tasks. In task lists the due date appears at the end of the
+Date views only show unfinished tasks. The dashboard also shows a live countdown to the nearest due date (or the most overdue task) under the statistics line. In task lists the due date appears at the end of the
 line: `· bugün` / `· today` in yellow, `· yarın` / `· tomorrow` in cyan, overdue in red with a
 `!` prefix; completed tasks never show the `!`.
 
