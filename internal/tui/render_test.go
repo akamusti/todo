@@ -643,3 +643,29 @@ func TestTroubleFloatShowsGroups(t *testing.T) {
 		t.Fatal("gecikmiş görev trouble listesinde olmalıydı")
 	}
 }
+
+func TestPalettePreviewShowsTaskDetails(t *testing.T) {
+	s := tempStore(t)
+	todayStr := time.Now().Format("2006-01-02")
+	s.Tasks = append(s.Tasks, store.Task{Text: "önizleme görevi xyz", Due: todayStr, Priority: 3})
+	s.Save()
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.OpenPalette()
+	for _, r := range "önizleme" {
+		a.HandleKey(todoapp.Key{Type: todoapp.KeyRune, Rune: r})
+	}
+	// Görev öğesini seç
+	for i, it := range a.PaletteItems() {
+		if it.Kind == "task" {
+			a.PaletteIndex = i
+		}
+	}
+	out := render(a, 110, 28)
+	if !strings.Contains(out, i18n.S.DueLabel) {
+		t.Fatal("önizlemede son tarih satırı olmalıydı")
+	}
+	if !strings.Contains(out, todayStr) {
+		t.Fatal("önizlemede due tarihi olmalıydı")
+	}
+}

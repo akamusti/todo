@@ -210,14 +210,73 @@ func drawWhichKey(c *canvas, w, h int) {
 	c.put(iy+7, ix+1, theme.TH.Muted+i18n.S.HelpClose+theme.Reset)
 }
 
+func wrapByWidth(s string, width int) []string {
+	if width < 1 {
+		return nil
+	}
+	var out []string
+	var cur []rune
+	w := 0
+	for _, r := range s {
+		rw := runeWidth(r)
+		if w+rw > width && len(cur) > 0 {
+			out = append(out, string(cur))
+			cur, w = nil, 0
+		}
+		cur = append(cur, r)
+		w += rw
+	}
+	if len(cur) > 0 {
+		out = append(out, string(cur))
+	}
+	return out
+}
+
+func previewLines(app *todoapp.App, it todoapp.PaletteItem, width int) []string {
+	if it.Kind == "task" {
+		if it.TaskIdx < 0 || it.TaskIdx >= len(app.Store.Tasks) {
+			return nil
+		}
+		t := &app.Store.Tasks[it.TaskIdx]
+		cb := "☐"
+		if t.Done {
+			cb = "☑"
+		}
+		lines := wrapByWidth(cb+" "+t.Text, width)
+		lines = append(lines, "")
+		status := i18n.S.Modes[1]
+		if t.Done {
+			status = i18n.S.Modes[2]
+		}
+		pr := t.Priority
+		if pr < 0 || pr > 3 {
+			pr = 0
+		}
+		lines = append(lines, i18n.S.StatusLabel+": "+status)
+		lines = append(lines, fmt.Sprintf(i18n.S.MsgPriorityFmt, i18n.S.PriorityNames[pr]))
+		if t.Due != "" {
+			lines = append(lines, i18n.S.DueLabel+t.Due+store.DueSuffix(t.Due, t.Done, time.Now()))
+		}
+		if t.Created != "" {
+			lines = append(lines, i18n.S.CreatedLabel+": "+t.Created)
+		}
+		return lines
+	}
+	lines := []string{it.Title}
+	if it.Hint != "" {
+		lines = append(lines, it.Hint)
+	}
+	return lines
+}
+
 func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 	prevBg := c.pushBg(theme.TH.FloatBg)
 	defer c.popBg(prevBg)
-	fw := 58
+	fw := 78
 	if w-8 < fw {
 		fw = w - 8
 	}
-	acts := app.PaletteActions()
+	items := app.PaletteItems()
 	maxShow := 9
 	if h < 17 {
 		maxShow = h - 6
@@ -227,9 +286,16 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 	}
 	fh := 4 + maxShow + 1
 	ix, iy, iw, _ := floatBox(c, w, h, fw, fh, theme.TH.Yellow, i18n.S.PaletteTitle)
-	c.put(iy, ix+1, theme.TH.Yellow+theme.Bold+"> "+theme.Reset)
-	seg, cur := windowText(app.PaletteQuery, len(app.PaletteQuery), iw-4)
-	c.put(iy, ix+3, theme.TH.Fg+seg+theme.Reset)
+	listW := iw - 2
+	preview := false
+	if iw >= 58 {
+		listW = 42
+		preview = true
+	}
+	listX := ix + 1
+	c.put(iy, listX, theme.TH.Yellow+theme.Bold+"> "+theme.Reset)
+	seg, cur := windowText(app.PaletteQuery, len(app.PaletteQuery), listW-4)
+	c.put(iy, listX+2, theme.TH.Fg+seg+theme.Reset)
 	c.put(iy+1, ix+1, theme.TH.Border+repeat("─", iw-2)+theme.Reset)
 	start := 0
 	if app.PaletteIndex >= maxShow {
@@ -237,23 +303,55 @@ func drawPalette(c *canvas, app *todoapp.App, w, h int) {
 	}
 	for i := 0; i < maxShow; i++ {
 		idx := start + i
-		if idx >= len(acts) {
+		if idx >= len(items) {
 			break
 		}
-		act := acts[idx]
+		it := items[idx]
 		yy := iy + 2 + i
+		hintW := dispLen(it.Hint)
+		titleMax := listW - 3 - hintW
+		if titleMax < 1 {
+			titleMax = 1
+		}
+		title := disp(it.Title, titleMax)
 		if idx == app.PaletteIndex {
-			c.put(yy, ix+1, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+act.Title, iw-9)+theme.Reset)
-			c.put(yy, ix+iw-8, theme.TH.Cyan+act.Hint+theme.Reset)
+			c.put(yy, listX, theme.TH.SelBg+theme.TH.Fg+theme.Bold+padRight("› "+title, listW-hintW)+theme.Reset)
+			if it.Hint != "" {
+				c.put(yy, listX+listW-hintW, theme.TH.SelBg+theme.TH.Cyan+it.Hint+theme.Reset)
+			}
 		} else {
-			c.put(yy, ix+1, theme.TH.Fg+"  "+act.Title+theme.Reset)
-			c.put(yy, ix+iw-8, theme.TH.Muted+act.Hint+theme.Reset)
+			c.put(yy, listX, theme.TH.Fg+"  "+title+theme.Reset)
+			if it.Hint != "" {
+				c.put(yy, listX+listW-hintW, theme.TH.Muted+it.Hint+theme.Reset)
+			}
 		}
 	}
-	if len(acts) == 0 {
-		c.put(iy+2, ix+1, theme.TH.Muted+i18n.S.PaletteNoRes+theme.Reset)
+	if len(items) == 0 {
+		c.put(iy+2, listX, theme.TH.Muted+i18n.S.PaletteNoRes+theme.Reset)
 	}
-	c.put(iy+2+maxShow, ix+1, theme.TH.Muted+i18n.S.PaletteFoot+theme.Reset)
+	c.put(iy+2+maxShow, listX, theme.TH.Muted+disp(i18n.S.PaletteFoot, listW)+theme.Reset)
+	if preview && app.PaletteIndex >= 0 && app.PaletteIndex < len(items) {
+		dividerX := listX + listW + 1
+		previewX := dividerX + 2
+		previewW := (ix + iw) - previewX - 1
+		if previewW > 0 {
+			for yy := iy; yy <= iy+2+maxShow; yy++ {
+				c.put(yy, dividerX, theme.TH.Border+"│"+theme.Reset)
+			}
+			lines := previewLines(app, items[app.PaletteIndex], previewW)
+			for li, ln := range lines {
+				yy := iy + li
+				if yy > iy+maxShow+1 {
+					break
+				}
+				style := theme.TH.Muted
+				if li == 0 {
+					style = theme.TH.Fg + theme.Bold
+				}
+				c.put(yy, previewX, style+disp(ln, previewW)+theme.Reset)
+			}
+		}
+	}
 	c.b.WriteString(fmt.Sprintf("\033[%d;%dH", iy+1, ix+4+cur))
 	c.b.WriteString("\033[?25h")
 }

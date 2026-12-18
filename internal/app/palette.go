@@ -5,6 +5,7 @@ import (
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
 	"strings"
+	"time"
 )
 
 // --- Komut paleti (Telescope tarzı) ---
@@ -42,20 +43,63 @@ func allPaletteActions() []PaletteAction {
 	}
 }
 
-func (a *App) PaletteActions() []PaletteAction {
+// PaletteItem: palet öğesi (aksiyon veya görev).
+type PaletteItem struct {
+	Kind    string // "action" | "task"
+	Title   string
+	Hint    string
+	ID      string // action ID (kind=action)
+	TaskIdx int    // gerçek görev indeksi (kind=task)
+}
+
+// PaletteItems: sorgu boşsa yalnızca aksiyonlar; yazılıysa görevler de aranır.
+// Sıralama: substring aksiyonlar > substring görevler > fuzzy aksiyonlar > fuzzy görevler.
+func (a *App) PaletteItems() []PaletteItem {
 	q := i18n.Fold(string(a.PaletteQuery))
-	// Tam eşleşenler (substring) önce, yalnızca fuzzy eşleşenler sonra sıralanır.
-	var sub, fuzzy []PaletteAction
+	var subA, subT, fuzzyA, fuzzyT []PaletteItem
 	for _, act := range allPaletteActions() {
+		it := PaletteItem{Kind: "action", Title: act.Title, Hint: act.Hint, ID: act.ID}
 		title := i18n.Fold(act.Title)
 		switch {
 		case q == "" || strings.Contains(title, q):
-			sub = append(sub, act)
+			subA = append(subA, it)
 		case fuzzyMatch(q, title):
-			fuzzy = append(fuzzy, act)
+			fuzzyA = append(fuzzyA, it)
 		}
 	}
-	return append(sub, fuzzy...)
+	if q != "" {
+		for i := range a.Store.Tasks {
+			t := &a.Store.Tasks[i]
+			title := i18n.Fold(t.Text)
+			var hintParts []string
+			if t.Priority > 0 && t.Priority < 4 {
+				hintParts = append(hintParts, store.Priorities[t.Priority])
+			}
+			if suf := strings.TrimSpace(store.DueSuffix(t.Due, t.Done, time.Now())); suf != "" {
+				hintParts = append(hintParts, suf)
+			}
+			it := PaletteItem{Kind: "task", Title: t.Text, Hint: strings.Join(hintParts, " "), TaskIdx: i}
+			switch {
+			case strings.Contains(title, q):
+				subT = append(subT, it)
+			case fuzzyMatch(q, title):
+				fuzzyT = append(fuzzyT, it)
+			}
+		}
+	}
+	out := append(subA, subT...)
+	return append(out, append(fuzzyA, fuzzyT...)...)
+}
+
+// PaletteActions: yalnızca aksiyon öğeleri (geriye dönük uyumluluk/testler için).
+func (a *App) PaletteActions() []PaletteAction {
+	var out []PaletteAction
+	for _, it := range a.PaletteItems() {
+		if it.Kind == "action" {
+			out = append(out, PaletteAction{Title: it.Title, Hint: it.Hint, ID: it.ID})
+		}
+	}
+	return out
 }
 
 func fuzzyMatch(query, text string) bool {
@@ -80,18 +124,28 @@ func (a *App) HandlePaletteKey(k Key) {
 	case KeyEsc, KeyCtrlC:
 		a.PaletteOpen = false
 	case KeyEnter:
-		acts := a.PaletteActions()
+		items := a.PaletteItems()
 		a.PaletteOpen = false
-		if a.PaletteIndex < 0 || a.PaletteIndex >= len(acts) {
+		if a.PaletteIndex < 0 || a.PaletteIndex >= len(items) {
 			return
 		}
-		a.ExecutePalette(acts[a.PaletteIndex].ID)
+		it := items[a.PaletteIndex]
+		if it.Kind == "task" {
+			a.Dashboard = false
+			a.FilterMode = 0
+			a.Query = ""
+			a.Cursor = it.TaskIdx
+			a.Offset = 0
+			a.Say("")
+			return
+		}
+		a.ExecutePalette(it.ID)
 	case KeyUp, KeyCtrlP:
-		if n := len(a.PaletteActions()); n > 0 {
+		if n := len(a.PaletteItems()); n > 0 {
 			a.PaletteIndex = (a.PaletteIndex - 1 + n) % n
 		}
 	case KeyDown, KeyCtrlN:
-		if n := len(a.PaletteActions()); n > 0 {
+		if n := len(a.PaletteItems()); n > 0 {
 			a.PaletteIndex = (a.PaletteIndex + 1) % n
 		}
 	case KeyCtrlU:

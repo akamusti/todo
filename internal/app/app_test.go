@@ -906,3 +906,40 @@ func TestTroubleGroupsAndJump(t *testing.T) {
 		t.Fatalf("Enter göreve atlamalıydı, current=%+v", cur)
 	}
 }
+
+func TestPaletteUnifiedSearchAndJump(t *testing.T) {
+	defer i18n.SetLang("tr")
+	i18n.SetLang("tr")
+	s := tempStore(t)
+	s.Tasks = append(s.Tasks, store.Task{Text: "para işi", Due: time.Now().Format("2006-01-02")})
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+
+	// Boş sorguda yalnızca aksiyonlar
+	a.OpenPalette()
+	if items := a.PaletteItems(); len(items) == 0 || items[0].Kind != "action" {
+		t.Fatalf("boş sorguda aksiyonlar listelenmeliydi: %+v", items)
+	}
+	for _, r := range "para" {
+		a.HandleKey(Key{Type: KeyRune, Rune: r})
+	}
+	items := a.PaletteItems()
+	taskPos := -1
+	for i, it := range items {
+		if it.Kind == "task" {
+			taskPos = i
+		}
+	}
+	if taskPos < 0 {
+		t.Fatalf("görevler palet sonuçlarına girmeliydi: %+v", items)
+	}
+	a.PaletteIndex = taskPos
+	a.HandleKey(Key{Type: KeyEnter})
+	if a.PaletteOpen {
+		t.Fatal("palet kapanmalıydı")
+	}
+	if cur, ok := a.Current(); !ok || cur.Task.Text != "para işi" {
+		t.Fatalf("Enter göreve atlamalıydı, current=%+v", cur)
+	}
+}
