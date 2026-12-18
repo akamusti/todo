@@ -378,6 +378,7 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 		}
 		cx, cy := k.X-1, k.Y-1
 		setFilter := func(m int) {
+			a.Visual = false
 			if a.FilterMode != m {
 				a.FilterMode = m
 				a.Cursor, a.Offset = 0, 0

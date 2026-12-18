@@ -996,3 +996,19 @@ func TestVisualRangeDeleteMiddleKeepsOutside(t *testing.T) {
 		t.Fatalf("yalnızca aralık silinmeliydi (bir,dört kalmalıydı): %+v", s.Tasks)
 	}
 }
+
+func TestVisualClearsOnFilterChange(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('V'))
+	a.HandleKey(Key{Type: KeyTab})
+	if a.Visual {
+		t.Fatal("filtre değişince görsel mod kapanmalıydı")
+	}
+	a.HandleKey(keyR('V'))
+	a.ExecutePalette("filter1")
+	if a.Visual {
+		t.Fatal("palet filtre eylemi görsel modu kapatmalıydı")
+	}
+}

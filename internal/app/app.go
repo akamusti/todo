@@ -345,6 +345,7 @@ func (a *App) Undo() {
 }
 
 func (a *App) CycleFilter() {
+	a.Visual = false // seçim bağlamı değişti
 	a.FilterMode = (a.FilterMode + 1) % len(i18n.S.Modes)
 	a.Cursor, a.Offset = 0, 0
 	a.Say(i18n.S.FilterMsgs[a.FilterMode])
