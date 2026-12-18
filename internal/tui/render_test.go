@@ -383,6 +383,33 @@ func TestHandleMouseClicks(t *testing.T) {
 	}
 }
 
+func TestHandleMouseAllTabsAndSidebarRows(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+
+	// Tüm sekme modları (6 mod) tıklanabilmeli, panic olmamalı.
+	cnt := modeCounts(a)
+	icons := []string{"●", "○", "✓", "◉", "◐", "!"}
+	x := 0
+	for i, name := range i18n.S.Modes {
+		width := dispLen(fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])) + 2
+		handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: x + 2, Y: 1, Button: 0}, 200, 30)
+		if a.FilterMode != i {
+			t.Fatalf("sekme %d (%s) tıklaması filtreyi %d yapmalıydı, %d", i, name, i, a.FilterMode)
+		}
+		x += width
+	}
+	// Sidebar'daki tüm filtre satırları tıklanabilmeli (son mod Gecikmiş dahil).
+	for i := range i18n.S.Modes {
+		a.FilterMode = 0
+		handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 5, Y: 4 + i + 1, Button: 0}, 200, 30)
+		if a.FilterMode != i {
+			t.Fatalf("sidebar satır %d tıklaması filtreyi %d yapmalıydı, %d", i, i, a.FilterMode)
+		}
+	}
+}
+
 func TestSelectedRowAccentBar(t *testing.T) {
 	if theme.TH.SelBg == "" || theme.TH.BlueBg == "" {
 		t.Skip("NO_COLOR ortamında seçim rengi yok")

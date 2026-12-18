@@ -384,14 +384,16 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 				a.Say(i18n.S.FilterMsgs[m])
 			}
 		}
-		if cy == 0 { // sekme çubuğu
-			total, active, done := counts(a)
-			cnt := []int{total, active, done}
-			icons := []string{"●", "○", "✓"}
+		if cy == 0 { // sekme çubuğu (drawTabline ile aynı genişlikler)
+			cnt := modeCounts(a)
+			icons := []string{"●", "○", "✓", "◉", "◐", "!"}
 			x := 0
 			for i, name := range i18n.S.Modes {
 				label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
 				width := dispLen(label) + 2
+				if i > 0 && x+width > w {
+					break // çizilmeyen sekmeye tıklama sayılmaz
+				}
 				if cx >= x && cx < x+width {
 					setFilter(i)
 					return
@@ -400,9 +402,9 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 			}
 			return
 		}
-		if a.ShowSidebar && cx < sideW { // sidebar filtre satırları (ekran satırı 4,5,6)
-			if cy >= 4 && cy <= 6 {
-				setFilter(cy - 4)
+		if a.ShowSidebar && cx < sideW { // sidebar filtre satırları (bölüm başlığından sonra)
+			if idx := cy - 4; idx >= 0 && idx < len(i18n.S.Modes) {
+				setFilter(idx)
 			}
 			return
 		}
