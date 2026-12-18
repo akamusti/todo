@@ -382,3 +382,22 @@ func TestListTurkishFilterAliases(t *testing.T) {
 		t.Fatalf("list bugün bugünkü görevi göstermeliydi: %q", out.String())
 	}
 }
+
+func TestAddDueNoneMeansNoDate(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "t.json")
+	s := store.NewStore(p)
+	s.Tasks = []store.Task{}
+	s.Save()
+	var out, errb bytes.Buffer
+	if code := Run([]string{"--file", p, "add", "--due", "none", "tarihsiz iş"}, &out, &errb); code != 0 {
+		t.Fatalf("--due none kabul edilmeliydi: code=%d err=%q", code, errb.String())
+	}
+	if code := Run([]string{"--file", p, "add", "--due=yok", "ikinci"}, &out, &errb); code != 0 {
+		t.Fatalf("--due=yok kabul edilmeliydi: code=%d err=%q", code, errb.String())
+	}
+	st := store.NewStore(p)
+	if len(st.Tasks) != 2 || st.Tasks[0].Due != "" || st.Tasks[1].Due != "" {
+		t.Fatalf("none/yok tarihsiz olmalıydı: %+v", st.Tasks)
+	}
+}

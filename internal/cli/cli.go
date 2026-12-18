@@ -170,6 +170,10 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 				continue
 			}
 			parseDue := func(s string) bool {
+				if v := strings.ToLower(s); v == "none" || v == "yok" {
+					due = ""
+					return true
+				}
 				v, ok := storepkg.ParseDue(s, time.Now())
 				if !ok {
 					fmt.Fprintf(stderr, i18n.S.InvalidDueFmt+"\n", s)
