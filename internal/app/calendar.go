@@ -5,20 +5,35 @@ import (
 	"time"
 )
 
+func todayMidnight() time.Time {
+	n := time.Now()
+	return time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, n.Location())
+}
+
+// EffectiveCalDate: CalDate hiç başlatılmadıysa (sıfır değer) bugünü döndürür.
+func (a *App) EffectiveCalDate() time.Time {
+	if a.CalDate.IsZero() {
+		return todayMidnight()
+	}
+	return a.CalDate
+}
+
 // OpenCalendar: Takvim sekmesini açar (filtre modu 7). Dashboard'dan da açılabilir.
 func (a *App) OpenCalendar() {
 	a.Dashboard = false
 	a.FilterMode = 7
 	a.Visual = false
 	if a.CalDate.IsZero() {
-		n := time.Now()
-		a.CalDate = time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, n.Location())
+		a.CalDate = todayMidnight()
 	}
 }
 
 // HandleCalendarTabKey: Takvim sekmesindeyken tuşlar.
 // ←/→ gün, j/k hafta, h/l ay, Enter o günün filtre görünümü, Tab sıradaki sekmeye döner.
 func (a *App) HandleCalendarTabKey(k Key) {
+	if a.CalDate.IsZero() {
+		a.CalDate = todayMidnight()
+	}
 	switch {
 	case k.Type == KeyTab || k.Type == KeyBacktab:
 		a.CycleFilter()

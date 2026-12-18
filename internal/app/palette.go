@@ -209,6 +209,9 @@ func (a *App) ExecutePalette(id string) {
 		if a.FilterMode == 6 && a.FilterDate == "" {
 			a.FilterDate = time.Now().Format("2006-01-02")
 		}
+		if a.FilterMode == 7 && a.CalDate.IsZero() {
+			a.CalDate = todayMidnight()
+		}
 		a.Cursor, a.Offset = 0, 0
 		a.Say(i18n.S.FilterMsgs[a.FilterMode])
 	case "top":

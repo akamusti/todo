@@ -232,20 +232,21 @@ func calendarGridOrigin(app *todoapp.App, w, h int) (int, int) {
 
 // drawCalendarInArea: Takvim sekmesinde ana pencerede ay ızgarası + seçili günün görevleri.
 func drawCalendarInArea(c *canvas, app *todoapp.App, top, bottom int) {
+	eff := app.EffectiveCalDate()
 	mx := mainXFor(app)
 	areaW := c.w - mx - 1
-	monthName := fmt.Sprintf("%s %d", i18n.S.Months[int(app.CalDate.Month())-1], app.CalDate.Year())
+	monthName := fmt.Sprintf("%s %d", i18n.S.Months[int(eff.Month())-1], eff.Year())
 	c.put(top, mx+(areaW-dispLen(monthName))/2, theme.TH.Fg+theme.Bold+monthName+theme.Reset)
 	gx, gy := calendarGridOrigin(app, c.w, bottom+2)
-	first := time.Date(app.CalDate.Year(), app.CalDate.Month(), 1, 0, 0, 0, 0, app.CalDate.Location())
-	sel := app.CalDate
+	first := time.Date(eff.Year(), eff.Month(), 1, 0, 0, 0, 0, eff.Location())
+	sel := eff
 	used := drawMonthGrid(c, gx, gy, 6, first, &sel, app)
 	tasksY := gy + used + 1
 	if tasksY >= bottom {
 		return
 	}
-	c.put(tasksY, gx, theme.TH.Fg+theme.Bold+app.CalDate.Format("02.01.2006")+theme.Reset)
-	ds := app.CalDate.Format("2006-01-02")
+	c.put(tasksY, gx, theme.TH.Fg+theme.Bold+eff.Format("02.01.2006")+theme.Reset)
+	ds := eff.Format("2006-01-02")
 	yy := tasksY + 1
 	shown := 0
 	for _, t := range app.Store.Tasks {
@@ -272,25 +273,26 @@ func drawCalendarInArea(c *canvas, app *todoapp.App, top, bottom int) {
 
 // drawCalendarView: tam ekran takvim (c tuşu) — ay ızgarası + seçili günün görevleri.
 func drawCalendarView(c *canvas, app *todoapp.App, w, h int) {
+	eff := app.EffectiveCalDate()
 	for yy := 0; yy < h-2; yy++ {
 		c.fillRow(yy)
 	}
 	title := i18n.S.CalendarTitle
 	c.put(0, (w-dispLen(title))/2, theme.TH.Cyan+theme.Bold+title+theme.Reset)
-	monthName := fmt.Sprintf("%s %d", i18n.S.Months[int(app.CalDate.Month())-1], app.CalDate.Year())
+	monthName := fmt.Sprintf("%s %d", i18n.S.Months[int(eff.Month())-1], eff.Year())
 	c.put(1, (w-dispLen(monthName))/2, theme.TH.Fg+theme.Bold+monthName+theme.Reset)
 	gridW := 42
 	gx := (w - gridW) / 2
 	if gx < 1 {
 		gx = 1
 	}
-	first := time.Date(app.CalDate.Year(), app.CalDate.Month(), 1, 0, 0, 0, 0, app.CalDate.Location())
-	sel := app.CalDate
+	first := time.Date(eff.Year(), eff.Month(), 1, 0, 0, 0, 0, eff.Location())
+	sel := eff
 	used := drawMonthGrid(c, gx, 3, 6, first, &sel, app)
 	tasksY := 3 + used + 1
 	if tasksY < h-2 {
-		c.put(tasksY, gx, theme.TH.Fg+theme.Bold+app.CalDate.Format("02.01.2006")+theme.Reset)
-		ds := app.CalDate.Format("2006-01-02")
+		c.put(tasksY, gx, theme.TH.Fg+theme.Bold+eff.Format("02.01.2006")+theme.Reset)
+		ds := eff.Format("2006-01-02")
 		yy := tasksY + 1
 		shown := 0
 		for _, t := range app.Store.Tasks {

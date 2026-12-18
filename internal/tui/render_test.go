@@ -752,3 +752,22 @@ func TestDashboardCountdown(t *testing.T) {
 		t.Fatal("tarihli görev yokken sayaç satırı olmamalıydı")
 	}
 }
+
+func TestCalendarZeroDateRendersToday(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.FilterMode = 7 // CalDate hiç başlatılmadı (sıfır değer)
+	out := render(a, 110, 28)
+	if strings.Contains(out, "0001") {
+		t.Fatalf("yıl 0001 görünmemeliydi:\n%s", out)
+	}
+	monthName := i18n.S.Months[int(time.Now().Month())-1]
+	if !strings.Contains(out, monthName) {
+		t.Fatalf("geçerli ay adı (%s) görünmeliydi", monthName)
+	}
+	out = render(a, 50, 14)
+	if strings.Contains(out, "0001") || !strings.Contains(out, i18n.S.CalendarTitle) {
+		t.Fatal("klasik görünümde de geçerli tarih + başlık olmalıydı")
+	}
+}

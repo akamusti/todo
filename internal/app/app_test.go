@@ -1133,3 +1133,35 @@ func TestSelectedDayDefaultsToToday(t *testing.T) {
 		t.Fatalf("palet filter6 bugüne varsayılanlanmalıydı: %q", a3.FilterDate)
 	}
 }
+
+func TestCalendarTabViaCycleInitializesDate(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	for i := 0; i < 7; i++ {
+		a.CycleFilter()
+	}
+	if a.FilterMode != 7 {
+		t.Fatalf("7 tur sonra Takvim sekmesinde olmalıydı, mode=%d", a.FilterMode)
+	}
+	todayStr := time.Now().Format("2006-01-02")
+	if a.CalDate.Format("2006-01-02") != todayStr {
+		t.Fatalf("CalDate bugün olmalıydı (sıfır tarih bug'ı): %v", a.CalDate)
+	}
+	// Palet filter7 de başlatmalı
+	a2 := NewApp(s)
+	a2.Dashboard = false
+	a2.ExecutePalette("filter7")
+	if a2.CalDate.Format("2006-01-02") != todayStr {
+		t.Fatalf("palet filter7 CalDate'i bugüne başlatmalıydı: %v", a2.CalDate)
+	}
+	// Sıfır CalDate ile doğrudan sekmede gezinme de bugüne göre olmalı
+	a3 := NewApp(s)
+	a3.Dashboard = false
+	a3.FilterMode = 7
+	a3.HandleKey(Key{Type: KeyRight})
+	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	if a3.CalDate.Format("2006-01-02") != tomorrowStr {
+		t.Fatalf("sıfır CalDate + sağ ok yarın olmalıydı: %v", a3.CalDate)
+	}
+}

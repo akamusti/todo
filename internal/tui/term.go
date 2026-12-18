@@ -405,7 +405,8 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 		}
 		if a.FilterMode == 7 && cx >= mainXFor(a) {
 			gx, gy := calendarGridOrigin(a, w, h)
-			first := time.Date(a.CalDate.Year(), a.CalDate.Month(), 1, 0, 0, 0, 0, a.CalDate.Location())
+			eff := a.EffectiveCalDate()
+			first := time.Date(eff.Year(), eff.Month(), 1, 0, 0, 0, 0, eff.Location())
 			offset := (int(first.Weekday()) + 6) % 7
 			days := first.AddDate(0, 1, -1).Day()
 			if cy > gy && cx >= gx && cx < gx+42 {
