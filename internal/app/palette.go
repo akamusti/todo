@@ -30,6 +30,7 @@ func allPaletteActions() []PaletteAction {
 		{i18n.S.PALFilterPre + i18n.S.Modes[4], "Tab", "filter4"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[5], "Tab", "filter5"},
 		{i18n.S.PALFilterPre + i18n.S.Modes[6], "Tab", "filter6"},
+		{i18n.S.PALFilterPre + i18n.S.Modes[7], "Tab", "filter7"},
 		{i18n.S.PALTop, "gg", "top"},
 		{i18n.S.PALBottom, "G", "bottom"},
 		{i18n.S.PALSearch, "/", "search"},
@@ -202,7 +203,7 @@ func (a *App) ExecutePalette(id string) {
 		} else {
 			a.StartInput("add", "")
 		}
-	case "filter0", "filter1", "filter2", "filter3", "filter4", "filter5", "filter6":
+	case "filter0", "filter1", "filter2", "filter3", "filter4", "filter5", "filter6", "filter7":
 		a.Visual = false
 		a.FilterMode = int(id[len(id)-1] - '0')
 		a.Cursor, a.Offset = 0, 0

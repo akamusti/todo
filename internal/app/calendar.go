@@ -5,17 +5,27 @@ import (
 	"time"
 )
 
-// OpenCalendar: tam ekran takvim görünümünü bugünün tarihiyle açar.
+// OpenCalendar: Takvim sekmesini açar (filtre modu 7). Dashboard'dan da açılabilir.
 func (a *App) OpenCalendar() {
-	a.ShowCalendar = true
-	n := time.Now()
-	a.CalDate = time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, n.Location())
+	a.Dashboard = false
+	a.FilterMode = 7
+	a.Visual = false
+	if a.CalDate.IsZero() {
+		n := time.Now()
+		a.CalDate = time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, n.Location())
+	}
 }
 
-func (a *App) HandleCalendarKey(k Key) {
+// HandleCalendarTabKey: Takvim sekmesindeyken tuşlar.
+// ←/→ gün, j/k hafta, h/l ay, Enter o günün filtre görünümü, Tab sıradaki sekmeye döner.
+func (a *App) HandleCalendarTabKey(k Key) {
 	switch {
-	case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && k.Rune == 'q'):
-		a.ShowCalendar = false
+	case k.Type == KeyTab || k.Type == KeyBacktab:
+		a.CycleFilter()
+	case k.Type == KeyEsc || k.Type == KeyCtrlC:
+		a.FilterMode = 0
+	case k.Type == KeyRune && k.Rune == 'q':
+		a.Quit = true
 	case k.Type == KeyRight:
 		a.CalDate = a.CalDate.AddDate(0, 0, 1)
 	case k.Type == KeyLeft:
@@ -34,8 +44,6 @@ func (a *App) HandleCalendarKey(k Key) {
 		first := time.Date(a.CalDate.Year(), a.CalDate.Month(), 1, 0, 0, 0, 0, a.CalDate.Location())
 		a.CalDate = first.AddDate(0, 1, -1)
 	case k.Type == KeyEnter:
-		a.ShowCalendar = false
-		a.Dashboard = false
 		a.FilterMode = 6
 		a.FilterDate = a.CalDate.Format("2006-01-02")
 		a.Query = ""

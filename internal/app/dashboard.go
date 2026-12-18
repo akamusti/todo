@@ -85,10 +85,6 @@ func (a *App) HandleDashboardKey(k Key) {
 		a.OpenSettings()
 	case k.Type == KeyRune && k.Rune == 'X':
 		a.OpenTrouble()
-	case k.Type == KeyRight || (k.Type == KeyRune && k.Rune == 'l'):
-		a.DashCalOffset++
-	case k.Type == KeyLeft || (k.Type == KeyRune && k.Rune == 'h'):
-		a.DashCalOffset--
 	case k.Type == KeyRune && k.Rune == 'c':
 		a.OpenCalendar()
 	case k.Type == KeyRune && k.Rune == 'g':

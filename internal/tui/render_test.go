@@ -390,7 +390,7 @@ func TestHandleMouseAllTabsAndSidebarRows(t *testing.T) {
 
 	// Tüm sekme modları (6 mod) tıklanabilmeli, panic olmamalı.
 	cnt := modeCounts(a)
-	icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷"}
+	icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷", "▦"}
 	x := 0
 	for i, name := range i18n.S.Modes {
 		width := dispLen(fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])) + 2
@@ -690,21 +690,26 @@ func TestVisualRangeHighlight(t *testing.T) {
 func TestCalendarRenderViews(t *testing.T) {
 	s := tempStore(t)
 	a := todoapp.NewApp(s)
-	// Dashboard mini widget: ay adı görünmeli (yeterli genişlikte)
-	out := render(a, 110, 28)
 	monthName := i18n.S.Months[int(time.Now().Month())-1]
-	if !strings.Contains(out, monthName) {
-		t.Fatalf("dashboard mini takviminde ay adı (%s) olmalıydı", monthName)
+	// Dashboard'da takvim widget'ı YOK (takvim sekmede)
+	out := render(a, 110, 28)
+	if strings.Contains(out, monthName) {
+		t.Fatal("dashboard'da ay takvimi widget'ı olmamalıydı")
 	}
-	// Tam ekran takvim
+	// Takvim sekmesi (editör)
 	a.Dashboard = false
-	a.ShowCalendar = true
+	a.FilterMode = 7
 	a.CalDate = time.Now()
 	out = render(a, 110, 28)
-	if !strings.Contains(out, i18n.S.CalendarTitle) {
-		t.Fatal("tam ekran takvim başlığı olmalıydı")
+	if !strings.Contains(out, monthName) {
+		t.Fatal("takvim sekmesinde ay adı olmalıydı")
 	}
 	if !strings.Contains(out, i18n.S.Weekdays[0]) {
-		t.Fatal("hafta günü başlıkları olmalıydı")
+		t.Fatal("takvim sekmesinde hafta başlıkları olmalıydı")
+	}
+	// Klasik küçük görünümde tam ekran takvim başlığı
+	out = render(a, 50, 14)
+	if !strings.Contains(out, i18n.S.CalendarTitle) {
+		t.Fatal("küçük terminalde tam ekran takvim başlığı olmalıydı")
 	}
 }

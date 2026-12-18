@@ -107,10 +107,8 @@ type App struct {
 	savedDuePos          int
 	Dashboard            bool // LazyVim açılış ekranı (start screen)
 	DashIndex            int
-	ShowCalendar         bool
 	CalDate              time.Time
 	FilterDate           string
-	DashCalOffset        int
 }
 
 func NewApp(s *store.Store) *App {
@@ -740,8 +738,8 @@ func (a *App) HandleKey(k Key) {
 		a.HandleTroubleKey(k)
 		return
 	}
-	if a.ShowCalendar {
-		a.HandleCalendarKey(k)
+	if a.FilterMode == 7 {
+		a.HandleCalendarTabKey(k)
 		return
 	}
 	if a.PaletteOpen {

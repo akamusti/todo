@@ -9,9 +9,9 @@ import (
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
 type Strings struct {
-	Modes             [7]string
+	Modes             [8]string
 	PriorityNames     [4]string
-	FilterMsgs        [7]string
+	FilterMsgs        [8]string
 	Usage             string
 	NoTasks           string
 	ListEmptyFilter   string
@@ -170,9 +170,9 @@ type Strings struct {
 }
 
 var trStrings = Strings{
-	Modes:         [7]string{"Tümü", "Aktif", "Bitti", "Bugün", "Yarın", "Gecikmiş", "Seçili gün"},
+	Modes:         [8]string{"Tümü", "Aktif", "Bitti", "Bugün", "Yarın", "Gecikmiş", "Seçili gün", "Takvim"},
 	PriorityNames: [4]string{"yok", "düşük", "orta", "yüksek"},
-	FilterMsgs:    [7]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler", "Bugün yapılacaklar", "Yarın yapılacaklar", "Gecikmiş görevler", "Seçili günün görevleri"},
+	FilterMsgs:    [8]string{"Tüm görevler", "Sadece aktif", "Sadece bitenler", "Bugün yapılacaklar", "Yarın yapılacaklar", "Gecikmiş görevler", "Seçili günün görevleri", "Takvim görünümü"},
 	Usage: `todo — Neovim tarzı terminal todo listesi
 
 Kullanım:
@@ -365,9 +365,9 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 }
 
 var enStrings = Strings{
-	Modes:         [7]string{"All", "Active", "Done", "Today", "Tomorrow", "Overdue", "Selected day"},
+	Modes:         [8]string{"All", "Active", "Done", "Today", "Tomorrow", "Overdue", "Selected day", "Calendar"},
 	PriorityNames: [4]string{"none", "low", "medium", "high"},
-	FilterMsgs:    [7]string{"All tasks", "Active only", "Completed only", "Today and overdue", "Due tomorrow", "Overdue only", "Selected day's tasks"},
+	FilterMsgs:    [8]string{"All tasks", "Active only", "Completed only", "Today and overdue", "Due tomorrow", "Overdue only", "Selected day's tasks", "Calendar view"},
 	Usage: `todo — Neovim-style terminal todo list
 
 Usage:

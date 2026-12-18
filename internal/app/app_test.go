@@ -1043,8 +1043,8 @@ func TestCalendarNavigationAndJump(t *testing.T) {
 	a := NewApp(s)
 	a.Dashboard = false
 	a.HandleKey(keyR('c'))
-	if !a.ShowCalendar {
-		t.Fatal("c takvim görünümünü açmalıydı")
+	if a.FilterMode != 7 {
+		t.Fatal("c Takvim sekmesini açmalıydı")
 	}
 	base := a.CalDate
 	a.HandleKey(Key{Type: KeyRight}) // +1 gün
@@ -1058,8 +1058,8 @@ func TestCalendarNavigationAndJump(t *testing.T) {
 	a.HandleKey(keyR('h'))          // -1 ay (geri)
 	a.HandleKey(Key{Type: KeyLeft}) // tekrar bugün
 	a.HandleKey(Key{Type: KeyEnter})
-	if a.ShowCalendar || a.FilterMode != 6 || a.FilterDate != todayStr {
-		t.Fatalf("Enter gün filtresine atlamalıydı: cal=%v mode=%d date=%q", a.ShowCalendar, a.FilterMode, a.FilterDate)
+	if a.FilterMode != 6 || a.FilterDate != todayStr {
+		t.Fatalf("Enter gün filtresine atlamalıydı: mode=%d date=%q", a.FilterMode, a.FilterDate)
 	}
 	vis := a.Visible()
 	if len(vis) != 1 || vis[0].Task.Text != "bugünkü iş" {

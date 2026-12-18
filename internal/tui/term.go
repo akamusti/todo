@@ -387,7 +387,7 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 		}
 		if cy == 0 { // sekme çubuğu (drawTabline ile aynı genişlikler)
 			cnt := modeCounts(a)
-			icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷"}
+			icons := []string{"●", "○", "✓", "◉", "◐", "!", "◷", "▦"}
 			x := 0
 			for i, name := range i18n.S.Modes {
 				label := fmt.Sprintf(" %s %s %d ×", icons[i], name, cnt[i])
@@ -400,6 +400,19 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 					return
 				}
 				x += width
+			}
+			return
+		}
+		if a.FilterMode == 7 && cx >= mainXFor(a) {
+			gx, gy := calendarGridOrigin(a, w, h)
+			first := time.Date(a.CalDate.Year(), a.CalDate.Month(), 1, 0, 0, 0, 0, a.CalDate.Location())
+			offset := (int(first.Weekday()) + 6) % 7
+			days := first.AddDate(0, 1, -1).Day()
+			if cy > gy && cx >= gx && cx < gx+42 {
+				cell := (cy-(gy+1))*7 + (cx-gx)/6
+				if dayNum := cell - offset + 1; dayNum >= 1 && dayNum <= days {
+					a.CalDate = time.Date(first.Year(), first.Month(), dayNum, 0, 0, 0, 0, first.Location())
+				}
 			}
 			return
 		}
