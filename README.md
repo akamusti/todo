@@ -78,6 +78,9 @@ FİLTRE       │  1 ☐ * Neovim kısayollarını dene: j / k / gg / G · bugü
   `/` search with wrap-around, `:` command palette, which-key popup (`w`)
 - **Floating popups everywhere** — add/edit task, delete confirmation, help, settings,
   command palette — plus auto-dismissing toast notifications (3 seconds)
+- **Trouble list (`X`):** grouped overdue / high-priority / undated tasks; `Enter` jumps to a task
+- **Visual selection (`V`):** select a range and toggle or delete it in bulk
+- **Command palette (`:`)** searches actions *and* tasks, with a details preview pane
 - **Due dates** — `today / tomorrow / in a week / custom date`, with Today, Tomorrow and
   Overdue views; colour-coded labels (overdue in red)
 - **Priorities** — none → `↓` low → `*` medium → `!` high
@@ -275,6 +278,8 @@ centered layout is used, and the interface redraws live when the terminal is res
 | `/` | Search (live filtering; `n`/`N` jump with wrap-around; `Esc` cancels back to the previous query) |
 | `:` / `Ctrl-P` | Command palette |
 | `w` | Which-key popup |
+| `X` | Trouble list (overdue / high-priority / undated) |
+| `V` | Visual range selection (`Space` toggles range, `d` deletes range with confirmation, `V`/`Esc` exits) |
 | `,` | Settings |
 | `\` | Toggle left sidebar |
 | `?` | Help popup |
@@ -324,8 +329,10 @@ The add/edit popup always shows a due-date selector above the text field:
   `u` still undoes afterwards.
 - **Help** (`?`): full shortcut list; switches to two columns on short terminals.
 - **Which-key** (`w`): grouped shortcuts, like LazyVim's which-key popup.
-- **Command palette** (`:` / `Ctrl-P`): fuzzy finder over all actions — exact substring
-  matches rank first, then fuzzy ones; navigate with arrows or `Ctrl-N`/`Ctrl-P`.
+- **Trouble** (`X`): grouped problem list (overdue / high priority / undated); `j/k` move, `Enter` jumps to the task, `Esc` closes.
+- **Command palette** (`:` / `Ctrl-P`): fuzzy finder over actions *and tasks* — exact substring
+  matches rank first, then fuzzy ones; navigate with arrows or `Ctrl-N`/`Ctrl-P`, run with `Enter`.
+  The right-hand preview pane shows details (status, priority, due date, created) for the selected item.
 - **Settings** (`,`): language and theme, saved immediately (see below).
 - **Notifications:** messages such as "Added" or "Only active" appear as toast boxes at the
   bottom right and disappear automatically after 3 seconds.
