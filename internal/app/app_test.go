@@ -1012,3 +1012,20 @@ func TestVisualClearsOnFilterChange(t *testing.T) {
 		t.Fatal("palet filtre eylemi görsel modu kapatmalıydı")
 	}
 }
+
+func TestVisualClearsOnInputStart(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(keyR('V'))
+	a.HandleKey(keyR('i'))
+	if a.Visual {
+		t.Fatal("input açılırken görsel mod kapanmalıydı")
+	}
+	a.HandleKey(Key{Type: KeyEsc})
+	a.HandleKey(keyR('V'))
+	a.HandleKey(keyR('/'))
+	if a.Visual {
+		t.Fatal("arama açılırken görsel mod kapanmalıydı")
+	}
+}

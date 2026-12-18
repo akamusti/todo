@@ -352,6 +352,7 @@ func (a *App) CycleFilter() {
 }
 
 func (a *App) StartInput(mode, initial string) {
+	a.Visual = false // metin girişi görsel seçimi geçersiz kılar
 	if mode == "search" {
 		a.PrevQuery = a.Query
 	}
