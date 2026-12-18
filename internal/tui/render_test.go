@@ -573,3 +573,27 @@ func TestToastExpires(t *testing.T) {
 		t.Fatal("süresi dolan mesaj toast'ta/cmdline'da görünmemeliydi")
 	}
 }
+
+func TestShouldRedrawOnTick(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	base := time.Now()
+	if base.Second() > 50 {
+		t.Skip("dakika sınırı yakın, test atlandı")
+	}
+	a.Say("x")
+	a.MessageUntil = base.Add(2 * time.Second)
+
+	redraw, active, _ := shouldRedrawOnTick(base.Add(1*time.Second), a, true, base.Minute())
+	if redraw || !active {
+		t.Fatalf("süre dolmadan redraw olmamalıydı: redraw=%v active=%v", redraw, active)
+	}
+	redraw, active, _ = shouldRedrawOnTick(base.Add(5*time.Second), a, true, base.Minute())
+	if !redraw || active {
+		t.Fatalf("süre dolunca redraw olmalıydı: redraw=%v active=%v", redraw, active)
+	}
+	redraw, _, _ = shouldRedrawOnTick(base.Add(time.Minute), a, false, base.Minute())
+	if !redraw {
+		t.Fatal("dakika değişince saat tazelenmeliydi")
+	}
+}

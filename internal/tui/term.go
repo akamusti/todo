@@ -196,6 +196,15 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 	}
 }
 
+// shouldRedrawOnTick: ticker uyandığında ekran yeniden çizilmeli mi?
+// Yalnızca bildirim az önce süresi dolduysa veya dakika değiştiyse (saat) çizer;
+// boşta her 500ms'de tam ekran yeniden çizme yapılmaz.
+func shouldRedrawOnTick(now time.Time, a *todoapp.App, wasActive bool, lastMinute int) (bool, bool, int) {
+	active := a.MessageActiveAt(now)
+	redraw := (wasActive && !active) || now.Minute() != lastMinute
+	return redraw, active, now.Minute()
+}
+
 func Run(store *store.Store) int {
 	fd := os.Stdin.Fd()
 	old, ok := makeRaw(fd)
@@ -242,27 +251,46 @@ func Run(store *store.Store) int {
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 
-	for !app.Quit {
+	renderNow := func() {
 		w, h := getWinsize()
 		app.TermHeight = h
 		out.WriteString(render(app, w, h))
 		out.Flush()
+	}
+	renderNow()
+	wasActive := app.MessageActive()
+	lastMin := time.Now().Minute()
+	track := func() {
+		wasActive = app.MessageActive()
+		lastMin = time.Now().Minute()
+	}
+	for !app.Quit {
 		select {
 		case k, okRead := <-keyCh:
 			if !okRead {
 				return 0
 			}
+			w, h := getWinsize()
 			if k.Type == todoapp.KeyMousePress || k.Type == todoapp.KeyWheelUp || k.Type == todoapp.KeyWheelDown {
 				handleMouse(app, k, w, h)
 			} else {
 				app.HandleKey(k)
 			}
+			if !app.Quit {
+				renderNow()
+				track()
+			}
 		case <-winchCh:
-			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
+			renderNow()
+			track()
+		case <-ticker.C:
+			var redraw bool
+			redraw, wasActive, lastMin = shouldRedrawOnTick(time.Now(), app, wasActive, lastMin)
+			if redraw {
+				renderNow()
+			}
 		case <-termCh:
 			return 0
-		case <-ticker.C:
-			// periyodik tazeleme: süresi dolmuş toast mesajı ekrandan düşer
 		}
 	}
 	return 0

@@ -155,11 +155,13 @@ func (a *App) Say(msg string) {
 }
 
 // MessageActive: mesaj hâlâ gösterilmeli mi? (süresi dolan toast kendi kendine gider)
-func (a *App) MessageActive() bool {
+func (a *App) MessageActive() bool { return a.MessageActiveAt(time.Now()) }
+
+func (a *App) MessageActiveAt(t time.Time) bool {
 	if a.Message == "" {
 		return false
 	}
-	return a.MessageUntil.IsZero() || time.Now().Before(a.MessageUntil)
+	return a.MessageUntil.IsZero() || t.Before(a.MessageUntil)
 }
 
 // saveOK kaydeder; hata olursa kullanıcıya mesaj basar ve false döner.

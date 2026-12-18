@@ -805,3 +805,17 @@ func TestMessageExpires(t *testing.T) {
 		t.Fatal("boş mesaj pasif olmalıydı")
 	}
 }
+
+func TestMessageActiveAt(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Say("deneme")
+	base := time.Now()
+	a.MessageUntil = base.Add(2 * time.Second)
+	if !a.MessageActiveAt(base) {
+		t.Fatal("süre içinde aktif olmalıydı")
+	}
+	if a.MessageActiveAt(base.Add(3 * time.Second)) {
+		t.Fatal("süre dolunca pasif olmalıydı")
+	}
+}
