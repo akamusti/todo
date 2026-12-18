@@ -647,20 +647,20 @@ var logoLines = []string{
 func dashboardLayout(h int) (startY, gap, blank, menuY int) {
 	nItems := len(todoapp.DashboardItems())
 	gap, blank = 2, 1
-	contentH := len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+	contentH := len(logoLines) + blank + nItems + 4*gap + 2
 	if contentH > h-2 {
 		gap, blank = 1, 1
-		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+		contentH = len(logoLines) + blank + nItems + 4*gap + 2
 	}
 	if contentH > h-2 {
 		blank = 0
-		contentH = len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap + nItems + gap + 1
+		contentH = len(logoLines) + blank + nItems + 4*gap + 2
 	}
 	startY = (h - 2 - contentH) / 2
 	if startY < 0 {
 		startY = 0
 	}
-	menuY = startY + len(logoLines) + blank + 1 + gap + 1 + gap + 1 + gap
+	menuY = startY + len(logoLines) + blank + 3*gap
 	return startY, gap, blank, menuY
 }
 

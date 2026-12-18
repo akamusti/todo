@@ -713,3 +713,16 @@ func TestCalendarRenderViews(t *testing.T) {
 		t.Fatal("küçük terminalde tam ekran takvim başlığı olmalıydı")
 	}
 }
+
+func TestDashboardMenuYMatchesDrawnMenu(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s) // dashboard
+	_, _, _, menuY := dashboardLayout(28)
+	lines := simulateScreen(render(a, 110, 28), 110, 28)
+	if menuY < 0 || menuY >= len(lines) {
+		t.Fatalf("menuY aralık dışı: %d", menuY)
+	}
+	if !strings.Contains(lines[menuY], "Görevleri aç") {
+		t.Fatalf("menuY=%d satırı ilk menü öğesini (Görevleri aç) içermeliydi, satır=%q", menuY, lines[menuY])
+	}
+}
