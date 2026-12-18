@@ -784,3 +784,24 @@ func TestSidebarToggleKeyAndPalette(t *testing.T) {
 		t.Fatal("palet eylemi paneli gizlemeliydi")
 	}
 }
+
+func TestMessageExpires(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Say("aktif görevler")
+	if !a.MessageActive() {
+		t.Fatal("yeni mesaj aktif olmalıydı")
+	}
+	a.MessageUntil = time.Now().Add(-time.Second)
+	if a.MessageActive() {
+		t.Fatal("süresi dolan mesaj pasif olmalıydı")
+	}
+	a.Say("yeni mesaj")
+	if !a.MessageActive() {
+		t.Fatal("Say() süreyi tazelemeliydi")
+	}
+	a.Say("")
+	if a.MessageActive() {
+		t.Fatal("boş mesaj pasif olmalıydı")
+	}
+}

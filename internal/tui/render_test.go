@@ -559,3 +559,17 @@ func TestSidebarHiddenRender(t *testing.T) {
 		t.Fatal("gizli panelde görevler yine görünmeliydi")
 	}
 }
+
+func TestToastExpires(t *testing.T) {
+	s := tempStore(t)
+	a := todoapp.NewApp(s)
+	a.Dashboard = false
+	a.Say("geçicimesajxyz")
+	if out := render(a, 110, 28); !strings.Contains(out, "geçicimesajxyz") {
+		t.Fatal("taze mesaj toast'ta görünmeliydi")
+	}
+	a.MessageUntil = time.Now().Add(-time.Second)
+	if out := render(a, 110, 28); strings.Contains(out, "geçicimesajxyz") {
+		t.Fatal("süresi dolan mesaj toast'ta/cmdline'da görünmemeliydi")
+	}
+}

@@ -238,6 +238,10 @@ func Run(store *store.Store) int {
 	signal.Notify(termCh, syscall.SIGTERM, syscall.SIGINT)
 	defer signal.Stop(termCh)
 
+	// Bildirimlerin süresi dolunca ekranı kendiliğinden tazele.
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
 	for !app.Quit {
 		w, h := getWinsize()
 		app.TermHeight = h
@@ -257,6 +261,8 @@ func Run(store *store.Store) int {
 			// Boyut değişti: döngünün başına dön, yeni boyuta göre çiz.
 		case <-termCh:
 			return 0
+		case <-ticker.C:
+			// periyodik tazeleme: süresi dolmuş toast mesajı ekrandan düşer
 		}
 	}
 	return 0

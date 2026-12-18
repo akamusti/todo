@@ -74,6 +74,7 @@ type App struct {
 	AddBelowIdx        int  // add modunda gerçek index (altına eklenecek görev); -1 = sona
 	AddAbove           bool // true ise AddBelowIdx'in ÜSTÜNE ekle
 	Message            string
+	MessageUntil       time.Time
 	ShowHelp           bool
 	ShowWhichKey       bool
 	ShowSettings       bool
@@ -141,7 +142,25 @@ func (a *App) Snapshot() {
 	}
 }
 
-func (a *App) Say(msg string) { a.Message = msg }
+// MessageTTL: bildirim/toast mesajının ekranda kalma süresi.
+const MessageTTL = 3 * time.Second
+
+func (a *App) Say(msg string) {
+	a.Message = msg
+	if msg == "" {
+		a.MessageUntil = time.Time{}
+	} else {
+		a.MessageUntil = time.Now().Add(MessageTTL)
+	}
+}
+
+// MessageActive: mesaj hâlâ gösterilmeli mi? (süresi dolan toast kendi kendine gider)
+func (a *App) MessageActive() bool {
+	if a.Message == "" {
+		return false
+	}
+	return a.MessageUntil.IsZero() || time.Now().Before(a.MessageUntil)
+}
 
 // saveOK kaydeder; hata olursa kullanıcıya mesaj basar ve false döner.
 func (a *App) saveOK() bool {

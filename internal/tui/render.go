@@ -188,7 +188,7 @@ func render(app *todoapp.App, w, h int) string {
 	if app.ShowHelp {
 		drawHelpFloat(c, w, h)
 	}
-	if app.Message != "" && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
+	if app.MessageActive() && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
 		drawToast(c, app, w, h)
 	}
 	return c.b.String()
@@ -519,7 +519,7 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 func drawCmdline(c *canvas, app *todoapp.App, w, h int) {
 	y := h - 2
 	text := ""
-	if app.Message != "" && app.InputMode == "" {
+	if app.MessageActive() && app.InputMode == "" {
 		text = app.Message
 	} else if app.Count != "" || app.Pending != "" {
 		text = app.Count + app.Pending
@@ -707,7 +707,11 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	}
 	statusY := boxY + boxH - 2
 	b.WriteString("\033[?25l")
-	put(statusY, boxX+2, theme.TH.Muted+disp(app.Message, innerW-6)+theme.Reset)
+	msg := ""
+	if app.MessageActive() {
+		msg = app.Message
+	}
+	put(statusY, boxX+2, theme.TH.Muted+disp(msg, innerW-6)+theme.Reset)
 	put(boxY+boxH, boxX+1, theme.TH.Muted+disp(i18n.S.ClassicFoot, boxW)+theme.Reset)
 	// Popup'lar her boyda çizilir (floatBox ekrana sığacak şekilde kısaltır);
 	// aksi hâlde küçük terminalde basılan tuş görünmez popup'ı kapatırdı.
@@ -731,7 +735,7 @@ func renderClassic(app *todoapp.App, w, h int) string {
 	if app.ShowHelp {
 		drawHelpFloat(c, w, h)
 	}
-	if app.Message != "" && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
+	if app.MessageActive() && app.InputMode == "" && !app.PaletteOpen && !app.ConfirmDelete && !app.ShowHelp && !app.ShowWhichKey {
 		drawToast(c, app, w, h)
 	}
 	return b.String()
