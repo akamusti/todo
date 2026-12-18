@@ -48,3 +48,16 @@ func (a *App) HandleSettingsKey(k Key) {
 		}
 	}
 }
+
+// toggleSidebar paneli açıp kapatır ve tercihi config'e kalıcı yazar.
+func (a *App) toggleSidebar() {
+	a.ShowSidebar = !a.ShowSidebar
+	v := a.ShowSidebar
+	config.Current.Sidebar = &v
+	_ = config.Save()
+	if a.ShowSidebar {
+		a.Say(i18n.S.SidebarShown)
+	} else {
+		a.Say(i18n.S.SidebarHidden)
+	}
+}

@@ -819,3 +819,27 @@ func TestMessageActiveAt(t *testing.T) {
 		t.Fatal("süre dolunca pasif olmalıydı")
 	}
 }
+
+func TestSidebarTogglePersists(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("TODO_CONFIG_FILE", cfgPath)
+	defer func() {
+		config.Current = config.Config{Lang: "tr", Theme: "night"}
+		i18n.SetLang("tr")
+	}()
+	config.Current = config.Load()
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.HandleKey(Key{Type: KeyRune, Rune: '\\'})
+	if a.ShowSidebar {
+		t.Fatal("panel gizlenmeliydi")
+	}
+	data, err := os.ReadFile(cfgPath)
+	if err != nil || !strings.Contains(string(data), `"sidebar": false`) {
+		t.Fatalf("config'e sidebar=false yazılmalıydı: %q err=%v", data, err)
+	}
+	if c := config.Load(); c.Sidebar == nil || *c.Sidebar {
+		t.Fatalf("reload sonrası false olmalıydı: %+v", c.Sidebar)
+	}
+}

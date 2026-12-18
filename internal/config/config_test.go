@@ -61,3 +61,24 @@ func TestLoadToleratesBOM(t *testing.T) {
 		t.Fatalf("BOM'lu config okunmalıydı: %+v", c)
 	}
 }
+
+func TestLoadSidebarPreference(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p, []byte(`{"lang":"tr","theme":"night","sidebar":false}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", p)
+	c := Load()
+	if c.Sidebar == nil || *c.Sidebar {
+		t.Fatalf("sidebar=false okunmalıydı: %+v", c.Sidebar)
+	}
+	// Alan yoksa nil kalır (varsayılan: açık)
+	p2 := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p2, []byte(`{"lang":"en","theme":"day"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", p2)
+	if c := Load(); c.Sidebar != nil {
+		t.Fatalf("alan yokken nil olmalıydı: %+v", c.Sidebar)
+	}
+}

@@ -175,12 +175,7 @@ func (a *App) ExecutePalette(id string) {
 		a.ClampCursor()
 		a.Say(fmt.Sprintf(i18n.S.ClearedFmt, n))
 	case "sidebar":
-		a.ShowSidebar = !a.ShowSidebar
-		if a.ShowSidebar {
-			a.Say(i18n.S.SidebarShown)
-		} else {
-			a.Say(i18n.S.SidebarHidden)
-		}
+		a.toggleSidebar()
 	case "settings":
 		a.OpenSettings()
 	case "quit":

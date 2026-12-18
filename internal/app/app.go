@@ -812,12 +812,7 @@ func (a *App) HandleKey(k Key) {
 		a.OpenSettings()
 	case k.Type == KeyRune && r == '\\':
 		a.TakeCount()
-		a.ShowSidebar = !a.ShowSidebar
-		if a.ShowSidebar {
-			a.Say(i18n.S.SidebarShown)
-		} else {
-			a.Say(i18n.S.SidebarHidden)
-		}
+		a.toggleSidebar()
 	case k.Type == KeyEsc:
 		a.Query = ""
 		a.Count = ""

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	todoapp "github.com/akamusti/todo/internal/app"
+	"github.com/akamusti/todo/internal/config"
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/store"
 	"os"
@@ -213,6 +214,9 @@ func Run(store *store.Store) int {
 	out.Flush()
 
 	app := todoapp.NewApp(store)
+	if config.Current.Sidebar != nil {
+		app.ShowSidebar = *config.Current.Sidebar
+	}
 	reader := &keyReader{r: bufio.NewReader(os.Stdin), fd: int(os.Stdin.Fd())}
 
 	defer func() {
