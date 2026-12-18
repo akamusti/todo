@@ -399,16 +399,14 @@ func TestSelectedRowAccentBar(t *testing.T) {
 	}
 }
 
-func TestDashboardMouseClickSelects(t *testing.T) {
+func TestDashboardMouseClickExecutes(t *testing.T) {
 	s := tempStore(t)
 	a := todoapp.NewApp(s) // dashboard açık
 	_, _, _, menuY := dashboardLayout(28)
-	handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 55, Y: menuY + 1 + 2, Button: 0}, 110, 28)
-	if a.DashIndex != 2 {
-		t.Fatalf("3. menü öğesi seçilmeliydi, idx=%d (menuY=%d)", a.DashIndex, menuY)
-	}
-	if !a.Dashboard {
-		t.Fatal("tek tıklama dashboard'dan çıkmamalı (seçim yeterli)")
+	// 2. öğe (Yeni görev ekle) tıklanırsa çalışmalı: input açılır
+	handleMouse(a, todoapp.Key{Type: todoapp.KeyMousePress, X: 55, Y: menuY + 1 + 1, Button: 0}, 110, 28)
+	if a.Dashboard || a.InputMode != "add" {
+		t.Fatalf("tıklama Yeni görev ekle'yi çalıştırmalıydı: dashboard=%v input=%q", a.Dashboard, a.InputMode)
 	}
 }
 

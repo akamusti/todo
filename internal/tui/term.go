@@ -366,8 +366,10 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 			// Menü satırına tıklama öğeyi seçer (çalıştırma Enter/çift tıkla değil, tek tık seçim)
 			_, _, _, menuY := dashboardLayout(h)
 			row := k.Y - 1
-			if idx := row - menuY; idx >= 0 && idx < len(todoapp.DashboardItems()) {
+			items := todoapp.DashboardItems()
+			if idx := row - menuY; idx >= 0 && idx < len(items) {
 				a.DashIndex = idx
+				a.ExecuteDashboard(items[idx].ID)
 			}
 			return
 		}
