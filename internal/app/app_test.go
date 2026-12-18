@@ -1099,3 +1099,37 @@ func TestSettingsSaveFailureSurfaced(t *testing.T) {
 		t.Fatalf("sidebar kayıt hatası gösterilmeliydi, mesaj=%q", a.Message)
 	}
 }
+
+func TestSelectedDayDefaultsToToday(t *testing.T) {
+	s := tempStore(t)
+	todayStr := time.Now().Format("2006-01-02")
+	s.Tasks = []store.Task{
+		{Text: "bugünkü", Due: todayStr},
+		{Text: "tarihsiz iş"},
+	}
+	s.Save()
+	a := NewApp(s)
+	a.Dashboard = false
+	for i := 0; i < 6; i++ {
+		a.CycleFilter()
+	}
+	if a.FilterMode != 6 || a.FilterDate != todayStr {
+		t.Fatalf("mod 6 bugüne varsayılanlanmalıydı: mode=%d date=%q", a.FilterMode, a.FilterDate)
+	}
+	if vis := a.Visible(); len(vis) != 1 || vis[0].Task.Text != "bugünkü" {
+		t.Fatalf("yalnızca bugünün görevi görünmeliydi: %+v", vis)
+	}
+	// Boş FilterDate ile doğrudan mod 6: liste boş (tarihsizler sızmasın)
+	a2 := NewApp(s)
+	a2.FilterMode = 6
+	if len(a2.Visible()) != 0 {
+		t.Fatalf("boş FilterDate ile mod 6 boş dönmeliydi: %+v", a2.Visible())
+	}
+	// Palet filter6 da bugüne varsayılanlar
+	a3 := NewApp(s)
+	a3.Dashboard = false
+	a3.ExecutePalette("filter6")
+	if a3.FilterDate != todayStr {
+		t.Fatalf("palet filter6 bugüne varsayılanlanmalıydı: %q", a3.FilterDate)
+	}
+}

@@ -206,6 +206,9 @@ func (a *App) ExecutePalette(id string) {
 	case "filter0", "filter1", "filter2", "filter3", "filter4", "filter5", "filter6", "filter7":
 		a.Visual = false
 		a.FilterMode = int(id[len(id)-1] - '0')
+		if a.FilterMode == 6 && a.FilterDate == "" {
+			a.FilterDate = time.Now().Format("2006-01-02")
+		}
 		a.Cursor, a.Offset = 0, 0
 		a.Say(i18n.S.FilterMsgs[a.FilterMode])
 	case "top":

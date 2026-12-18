@@ -117,6 +117,9 @@ func NewApp(s *store.Store) *App {
 
 func (a *App) Visible() []store.VisibleItem {
 	if a.FilterMode == 6 {
+		if a.FilterDate == "" {
+			return nil
+		}
 		// Seçili gün görünümü: FilterDate'e due olanlar (bitmişler dahil).
 		q := i18n.Fold(a.Query)
 		var out []store.VisibleItem
@@ -365,6 +368,9 @@ func (a *App) Undo() {
 func (a *App) CycleFilter() {
 	a.Visual = false // seçim bağlamı değişti
 	a.FilterMode = (a.FilterMode + 1) % len(i18n.S.Modes)
+	if a.FilterMode == 6 && a.FilterDate == "" {
+		a.FilterDate = time.Now().Format("2006-01-02")
+	}
 	a.Cursor, a.Offset = 0, 0
 	a.Say(i18n.S.FilterMsgs[a.FilterMode])
 }
