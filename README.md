@@ -181,7 +181,7 @@ Typing `todo` (like typing `nvim`) opens a full-screen editor:
   **"Start screen (dashboard)"** from the palette.
 - **Bufferline tabs (top):** filters appear as `All / Active / Done / Today / Tomorrow / Overdue` tabs; cycle with `Tab`.
 - **Due labels:** tasks show their due date at the end of the line — today in yellow, tomorrow in cyan, overdue in red with `!`.
-- **Left sidebar (Neo-tree-like):** filters with counts, progress bar, priority legend, stats. Press `\` to hide/show it.
+- **Left sidebar (Neo-tree-like):** filters with counts, progress bar, priority legend, stats. Press `\` to hide/show it (the choice is remembered across restarts).
 - **Winbar:** the open file name (`todos.json`) and search state.
 - **Statusline (bottom, lualine-style):** mode block (NORMAL blue / INSERT green /
   COMMAND & SEARCH yellow), file name, filter, percentage, `Ln` line number and clock.
@@ -212,6 +212,7 @@ No mouse needed — everything is keyboard-driven:
 | `J` / `K` | Move task down / up |
 | `Tab` / `h` | Cycle filter |
 | `\` | Toggle left sidebar |
+| `\` (in dashboard) | Click a menu item with the mouse to run it |
 | `/` | Search (`n`/`N` next/previous — wraps around, `Esc` restores previous query) |
 | `:` / `Ctrl-P` | Command palette |
 | `w` | Which-key popup |
@@ -225,7 +226,7 @@ Choosing **Custom date…** and pressing `Enter` opens a small date field where 
 invalid dates are rejected inline, `Esc` cancels back to the task text.
 The palette action **Set due date…** opens the same picker for the selected task.
 As an alternative, end the task text with `@today`, `@tomorrow` or `@2026-12-20` (Turkish: `@bugün`, `@yarın`, `@yok` to clear);
-the tag is stripped from the text and takes precedence over the picker. Invalid tags stay as literal text.
+the tag is stripped from the text and takes precedence over the picker. Invalid tags stay as literal text. Pasting text (bracketed paste) inserts it into the input/search/palette fields as plain text — it never triggers shortcuts outside text entry.
 
 In input mode: `Enter` saves, `Esc`/`Ctrl-C` cancels.
 `Ctrl-U` clears the line, `Ctrl-W` deletes the previous word; `Ctrl-A`/`Ctrl-E` jump to line start/end.
