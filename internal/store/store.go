@@ -43,8 +43,9 @@ func NowStr() string { return time.Now().Format("2006-01-02T15:04:05") }
 
 func SeedTasks() []Task {
 	now := NowStr()
-	today := time.Now().Format("2006-01-02")
-	tomorrow := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	nowT := time.Now()
+	today := nowT.Format("2006-01-02")
+	tomorrow := nowT.AddDate(0, 0, 1).Format("2006-01-02")
 	if i18n.LangCode() == "en" {
 		return []Task{
 			{Text: "Try the Neovim shortcuts: j / k / gg / G", Priority: 2, Created: now, Due: today},
@@ -280,8 +281,9 @@ func DueSuffix(due string, done bool, today time.Time) string {
 
 func VisibleTasks(tasks []Task, mode int, query string) []VisibleItem {
 	q := i18n.Fold(query)
-	todayStr := time.Now().Format("2006-01-02")
-	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
+	nowT := time.Now()
+	todayStr := nowT.Format("2006-01-02")
+	tomorrowStr := nowT.AddDate(0, 0, 1).Format("2006-01-02")
 	var out []VisibleItem
 	for i := range tasks {
 		t := &tasks[i]
