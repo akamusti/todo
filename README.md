@@ -83,6 +83,7 @@ FİLTRE       │  1 ☐ * Neovim kısayollarını dene: j / k / gg / G · bugü
 - **Command palette (`:`)** searches actions *and* tasks, with a details preview pane
 - **Due dates** — `today / tomorrow / in a week / custom date`, with Today, Tomorrow and
   Overdue views; colour-coded labels (overdue in red)
+- **Calendar tab** — month view as a regular editor tab (`c`): navigate days/weeks/months, `Enter` opens that day's tasks
 - **Priorities** — none → `↓` low → `*` medium → `!` high
 - **Bilingual UI** — Turkish and English, switchable in the Settings menu (`,`) and remembered
 - **Two themes** — Tokyonight Night and Day, with truecolor or 256-color fallback
@@ -275,6 +276,7 @@ centered layout is used, and the interface redraws live when the terminal is res
 | `p` | Cycle priority |
 | `J` / `K` | Move task down / up (within the visible filter) |
 | `Tab` / `h` / `←` | Cycle filter |
+| `c` | Calendar tab (month view; `←`/`→` day, `j`/`k` week, `h`/`l` month, `Enter` that day's tasks) |
 | `/` | Search (live filtering; `n`/`N` jump with wrap-around; `Esc` cancels back to the previous query) |
 | `:` / `Ctrl-P` | Command palette |
 | `w` | Which-key popup |
@@ -320,6 +322,19 @@ The add/edit popup always shows a due-date selector above the text field:
 - Alternatively, end the task text with `@today`, `@tomorrow`, `@2026-12-20`, `@bugün`,
   `@yarın` or `@yok` (clear) — the tag is stripped from the text and wins over the picker.
   Unrecognized tags stay literal text.
+
+### Calendar tab
+
+Press `c` (or cycle tabs with `Tab` until you reach it) to switch the editor's main pane
+to a month calendar — there is no calendar on the dashboard/start screen.
+
+- The selected day is highlighted; days with unfinished tasks carry a `•` marker
+  (cyan for upcoming, red for overdue), and today is highlighted in blue.
+- `←`/`→` move by day, `j`/`k` by week, `h`/`l` by month, `g`/`G` jump to the month's
+  first/last day. Clicking a day cell with the mouse selects it.
+- Below the grid, the selected day's tasks are listed.
+- `Enter` switches to the **Selected day** filter showing exactly that day's tasks;
+  `Esc` returns to the All view, `Tab` continues cycling through the other tabs.
 
 ### Popups
 
