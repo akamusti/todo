@@ -34,7 +34,7 @@ Written in **Go** with no external dependencies; after installation `todo` is a 
 - **LazyVim-style interface:** Tokyonight theme, dashboard start screen, left sidebar (Neo-tree-like),
   bufferline-style tabs, lualine-style statusline
 - **Popups:** new/edit task, delete confirmation, help, which-key, and a Telescope-style command palette (`:`)
-- **Notifications:** action results appear as little toast boxes (snacks-notifier style)
+- **Notifications:** action results appear as little toast boxes (snacks-notifier style) and auto-dismiss after 3 seconds
 - **Languages:** Turkish / English UI — switch any time in Settings (`,`) or with `TODO_LANG`
 - **Single binary:** no Python/Node/runtime needed. Data is stored locally as JSON.
   Truecolor terminals get 24-bit colors; others fall back to a 256-color palette.
@@ -181,7 +181,7 @@ Typing `todo` (like typing `nvim`) opens a full-screen editor:
   **"Start screen (dashboard)"** from the palette.
 - **Bufferline tabs (top):** filters appear as `All / Active / Done / Today / Tomorrow / Overdue` tabs; cycle with `Tab`.
 - **Due labels:** tasks show their due date at the end of the line — today in yellow, tomorrow in cyan, overdue in red with `!`.
-- **Left sidebar (Neo-tree-like):** filters with counts, progress bar, priority legend, stats.
+- **Left sidebar (Neo-tree-like):** filters with counts, progress bar, priority legend, stats. Press `\` to hide/show it.
 - **Winbar:** the open file name (`todos.json`) and search state.
 - **Statusline (bottom, lualine-style):** mode block (NORMAL blue / INSERT green /
   COMMAND & SEARCH yellow), file name, filter, percentage, `Ln` line number and clock.
@@ -191,7 +191,7 @@ Typing `todo` (like typing `nvim`) opens a full-screen editor:
 - **Which-key (`w`):** shows shortcuts grouped in columns, like LazyVim's which-key.
 - **Command palette (`:` or `Ctrl-P`, Telescope-style):** type to search commands,
   move with arrows / `Ctrl-N` / `Ctrl-P`, run with `Enter`.
-- **Notifications:** "Added", "Deleted" etc. appear as small toast boxes at the bottom right.
+- **Notifications:** "Added", "Deleted" etc. appear as small toast boxes at the bottom right and disappear automatically after 3 seconds.
 
 No mouse needed — everything is keyboard-driven:
 
@@ -211,6 +211,7 @@ No mouse needed — everything is keyboard-driven:
 | `p` | Cycle priority: none → `↓` → `*` → `!` |
 | `J` / `K` | Move task down / up |
 | `Tab` / `h` | Cycle filter |
+| `\` | Toggle left sidebar |
 | `/` | Search (`n`/`N` next/previous — wraps around, `Esc` restores previous query) |
 | `:` / `Ctrl-P` | Command palette |
 | `w` | Which-key popup |
