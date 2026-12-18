@@ -418,16 +418,21 @@ func TestReaderSkipsFocusAndPasteMarkers(t *testing.T) {
 	defer r.Close()
 	kr := &keyReader{r: bufio.NewReader(r), fd: int(r.Fd())}
 
+	// Focus dizisi atlanır, yapıştırma içeriği tek Paste olayı olur.
 	_, _ = w.WriteString("\x1b[I\x1b[200~ab\x1b[201~j")
 	k, ok := kr.next()
-	if !ok || k.Type != todoapp.KeyRune || k.Rune != 'a' {
-		t.Fatalf("focus/paste işaretleri atlanıp 'a' gelmeliydi: %+v ok=%v", k, ok)
+	if !ok || k.Type != todoapp.KeyPaste || k.Text != "ab" {
+		t.Fatalf("paste olayı gelmeliydi: %+v ok=%v", k, ok)
 	}
+	k, _ = kr.next()
+	if k.Type != todoapp.KeyRune || k.Rune != 'j' {
+		t.Fatalf("paste sonrası j gelmeliydi: %+v", k)
+	}
+	// F1 (SS3) atlanır.
 	_, _ = w.WriteString("\x1bOPj")
-	k, _ = kr.next()   // 'b' (önceki akıştan)
-	k2, _ := kr.next() // 'j' (F1 atlandıktan sonra)
-	if k.Rune != 'b' || k2.Rune != 'j' {
-		t.Fatalf("F1 atlanmalıydı: %q %q", k.Rune, k2.Rune)
+	k, _ = kr.next()
+	if k.Type != todoapp.KeyRune || k.Rune != 'j' {
+		t.Fatalf("F1 atlanıp j gelmeliydi: %+v", k)
 	}
 	_ = w.Close()
 }

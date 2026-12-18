@@ -843,3 +843,27 @@ func TestSidebarTogglePersists(t *testing.T) {
 		t.Fatalf("reload sonrası false olmalıydı: %+v", c.Sidebar)
 	}
 }
+
+func TestPasteRouting(t *testing.T) {
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	// Normal modda paste uygulama kapatmamalı
+	a.HandleKey(Key{Type: KeyPaste, Text: "q"})
+	if a.Quit {
+		t.Fatal("normal modda paste 'q' uygulamayı kapatmamalıydı")
+	}
+	// Input modunda imleç konumuna eklenir
+	a.HandleKey(keyR('i'))
+	typeText(a, "ab")
+	a.InputPos = 1
+	a.HandleKey(Key{Type: KeyPaste, Text: "XY"})
+	if string(a.InputText) != "aXYb" || a.InputPos != 3 {
+		t.Fatalf("paste yanlış yere eklendi: %q pos=%d", a.InputText, a.InputPos)
+	}
+	// Satır sonları boşluğa çevrilir
+	a.HandleKey(Key{Type: KeyPaste, Text: "\nZ"})
+	if string(a.InputText) != "aXY Zb" {
+		t.Fatalf("newline boşluk olmalıydı: %q", a.InputText)
+	}
+}

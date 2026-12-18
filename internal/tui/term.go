@@ -136,9 +136,12 @@ func (k *keyReader) next() (todoapp.Key, bool) {
 			return parseMouseSeq(seq, release, k)
 		}
 		s := string(seq)
-		// Odak (ESC[I/O) ve bracketed-paste işaretleri olay değildir: atla.
+		// Odak (ESC[I/O) ve SS3 F1-F4 dizileri olay değildir: atla.
+		if s == "200~" {
+			return k.readPaste()
+		}
 		switch s {
-		case "I", "O", "P", "Q", "R", "S", "200~", "201~":
+		case "I", "O", "P", "Q", "R", "S", "201~":
 			return k.next()
 		}
 		switch {
@@ -210,7 +213,7 @@ func Run(store *store.Store) int {
 	fd := os.Stdin.Fd()
 	old, ok := makeRaw(fd)
 	out := bufio.NewWriter(os.Stdout)
-	out.WriteString("\033[?1049h\033[?25l\033[?1000h\033[?1002h\033[?1006h")
+	out.WriteString("\033[?1049h\033[?25l\033[?1000h\033[?1002h\033[?1006h\033[?2004h")
 	out.Flush()
 
 	app := todoapp.NewApp(store)
@@ -220,7 +223,7 @@ func Run(store *store.Store) int {
 	reader := &keyReader{r: bufio.NewReader(os.Stdin), fd: int(os.Stdin.Fd())}
 
 	defer func() {
-		out.WriteString("\033[?1006l\033[?1002l\033[?1000l\033[?25h\033[?1049l")
+		out.WriteString("\033[?2004l\033[?1006l\033[?1002l\033[?1000l\033[?25h\033[?1049l")
 		out.Flush()
 		if ok && old != nil {
 			restoreTerm(fd, old)
@@ -411,4 +414,46 @@ func handleMouse(a *todoapp.App, k todoapp.Key, w, h int) {
 			}
 		}
 	}
+}
+
+// readPaste: ESC[200~ ile ESC[201~ arasındaki içeriği tek Paste olayına çevirir.
+func (k *keyReader) readPaste() (todoapp.Key, bool) {
+	var txt []rune
+	for {
+		if k.r.Buffered() == 0 && !waitReadable(k.fd, 50) {
+			break
+		}
+		rn, _, err := k.r.ReadRune()
+		if err != nil {
+			break
+		}
+		if rn == 0x1b {
+			var peek []rune
+			matched := true
+			for _, want := range []rune{'[', '2', '0', '1', '~'} {
+				if k.r.Buffered() == 0 && !waitReadable(k.fd, 25) {
+					matched = false
+					break
+				}
+				c, _, err := k.r.ReadRune()
+				if err != nil {
+					matched = false
+					break
+				}
+				peek = append(peek, c)
+				if c != want {
+					matched = false
+					break
+				}
+			}
+			if matched {
+				break
+			}
+			txt = append(txt, 0x1b)
+			txt = append(txt, peek...)
+			continue
+		}
+		txt = append(txt, rn)
+	}
+	return todoapp.Key{Type: todoapp.KeyPaste, Text: string(txt)}, true
 }

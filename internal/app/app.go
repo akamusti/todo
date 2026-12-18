@@ -40,14 +40,16 @@ const (
 	KeyMousePress
 	KeyWheelUp
 	KeyWheelDown
+	KeyPaste
 )
 
 type Key struct {
 	Type   KeyType
 	Rune   rune
-	X      int // mouse: 1-tabanlı sütun
-	Y      int // mouse: 1-tabanlı satır
-	Button int // mouse: 0 sol, 1 orta, 2 sağ
+	X      int    // mouse: 1-tabanlı sütun
+	Y      int    // mouse: 1-tabanlı satır
+	Button int    // mouse: 0 sol, 1 orta, 2 sağ
+	Text   string // KeyPaste: yapıştırılan metin
 }
 
 // DueCustomValue: seçicide "Tarih yaz…" öğesinin işaret değeri (gerçek tarih değil).
@@ -611,6 +613,40 @@ func (a *App) HandleInputKey(k Key) {
 	}
 }
 
+// cleanPaste: yapıştırma metnini tek satırlık güvenli metne çevirir.
+func cleanPaste(text string) []rune {
+	var out []rune
+	for _, r := range text {
+		switch {
+		case r == '\n' || r == '\r' || r == '\t':
+			out = append(out, ' ')
+		case r >= ' ' && r != 0x7f:
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// handlePaste: yapıştırmayı yalnızca metin girişi varken imleç konumuna ekler;
+// normal modda içerik tuş olarak İŞLENMEZ (örn. yapıştırılan 'q' kapatmaz).
+func (a *App) handlePaste(text string) {
+	if a.InputMode == "" {
+		return
+	}
+	clean := cleanPaste(text)
+	if len(clean) == 0 {
+		return
+	}
+	a.InputText = append(a.InputText, make([]rune, len(clean))...)
+	copy(a.InputText[a.InputPos+len(clean):], a.InputText[a.InputPos:])
+	copy(a.InputText[a.InputPos:], clean)
+	a.InputPos += len(clean)
+	if a.InputMode == "search" {
+		a.Query = string(a.InputText)
+		a.Cursor = 0
+	}
+}
+
 func (a *App) HandleKey(k Key) {
 	if a.ShowHelp {
 		a.ShowHelp = false
@@ -645,6 +681,10 @@ func (a *App) HandleKey(k Key) {
 	}
 	if a.ShowWhichKey {
 		a.ShowWhichKey = false
+		return
+	}
+	if k.Type == KeyPaste {
+		a.handlePaste(k.Text)
 		return
 	}
 	if a.InputMode != "" {

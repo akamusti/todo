@@ -101,6 +101,9 @@ func (a *App) HandlePaletteKey(k Key) {
 			a.PaletteQuery = a.PaletteQuery[:len(a.PaletteQuery)-1]
 			a.PaletteIndex = 0
 		}
+	case KeyPaste:
+		a.PaletteQuery = append(a.PaletteQuery, cleanPaste(k.Text)...)
+		a.PaletteIndex = 0
 	case KeyRune:
 		if k.Rune == '\r' || k.Rune == '\n' {
 			a.HandlePaletteKey(Key{Type: KeyEnter})
