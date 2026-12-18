@@ -647,21 +647,84 @@ var logoLines = []string{
 func dashboardLayout(h int) (startY, gap, blank, menuY int) {
 	nItems := len(todoapp.DashboardItems())
 	gap, blank = 2, 1
-	contentH := len(logoLines) + blank + nItems + 4*gap + 2
+	contentH := len(logoLines) + blank + nItems + 4*gap + 3
 	if contentH > h-2 {
 		gap, blank = 1, 1
-		contentH = len(logoLines) + blank + nItems + 4*gap + 2
+		contentH = len(logoLines) + blank + nItems + 4*gap + 3
 	}
 	if contentH > h-2 {
 		blank = 0
-		contentH = len(logoLines) + blank + nItems + 4*gap + 2
+		contentH = len(logoLines) + blank + nItems + 4*gap + 3
 	}
 	startY = (h - 2 - contentH) / 2
 	if startY < 0 {
 		startY = 0
 	}
-	menuY = startY + len(logoLines) + blank + 3*gap
+	menuY = startY + len(logoLines) + blank + 1 + 3*gap
 	return startY, gap, blank, menuY
+}
+
+// countdownLine: en yakın son tarih sayacı (önce gecikmişler, sonra yaklaşanlar).
+func countdownLine(app *todoapp.App, w int) (string, string) {
+	now := time.Now()
+	todayUTC := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	type cand struct {
+		idx  int
+		date time.Time
+		prio int
+	}
+	var best *cand
+	consider := func(i int, t *store.Task, d time.Time) {
+		if best == nil || d.Before(best.date) || (d.Equal(best.date) && t.Priority > best.prio) {
+			c := cand{i, d, t.Priority}
+			best = &c
+		}
+	}
+	for pass := 0; pass < 2 && best == nil; pass++ {
+		for i := range app.Store.Tasks {
+			t := &app.Store.Tasks[i]
+			if t.Done || t.Due == "" {
+				continue
+			}
+			parsed, err := time.Parse("2006-01-02", t.Due)
+			if err != nil {
+				continue
+			}
+			du := time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 0, 0, 0, 0, time.UTC)
+			isOverdue := du.Before(todayUTC)
+			if pass == 0 && !isOverdue {
+				continue
+			}
+			if pass == 1 && isOverdue {
+				continue
+			}
+			consider(i, t, du)
+		}
+	}
+	if best == nil {
+		return "", ""
+	}
+	t := &app.Store.Tasks[best.idx]
+	days := int(best.date.Sub(todayUTC).Hours() / 24)
+	maxText := w - 34
+	if maxText < 8 {
+		maxText = 8
+	}
+	text := disp(t.Text, maxText)
+	switch {
+	case days < 0:
+		n := -days
+		if n == 1 {
+			return fmt.Sprintf(i18n.S.CountdownOverdueDayFmt, text), theme.TH.Red + theme.Bold
+		}
+		return fmt.Sprintf(i18n.S.CountdownOverdueDaysFmt, text, n), theme.TH.Red + theme.Bold
+	case days == 0:
+		return fmt.Sprintf(i18n.S.CountdownTodayFmt, text), theme.TH.Yellow + theme.Bold
+	case days == 1:
+		return fmt.Sprintf(i18n.S.CountdownTomorrowFmt, text), theme.TH.Cyan + theme.Bold
+	default:
+		return fmt.Sprintf(i18n.S.CountdownDaysFmt, text, days), theme.TH.Fg
+	}
 }
 
 func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
@@ -681,6 +744,10 @@ func drawDashboard(c *canvas, app *todoapp.App, w, h int) {
 	y += gap
 	stats := fmt.Sprintf(i18n.S.DashStatsFmt, active, done, total)
 	c.put(y, (w-dispLen(stats))/2, theme.TH.Fg+stats+theme.Reset)
+	y++
+	if line, style := countdownLine(app, w); line != "" {
+		c.put(y, (w-dispLen(line))/2, style+line+theme.Reset)
+	}
 	y += gap
 	// İlerleme çubuğu (merkezli)
 	barMax := 36

@@ -9,50 +9,55 @@ import (
 // Varsayılan Türkçe; TODO_LANG=en|tr ortam değişkeni veya ayarlar menüsü değiştirir.
 
 type Strings struct {
-	Modes             [8]string
-	PriorityNames     [4]string
-	FilterMsgs        [8]string
-	Usage             string
-	NoTasks           string
-	ListEmptyFilter   string
-	AddedFmt          string
-	DoneVerb          string
-	ReopenedVerb      string
-	DeletedFmt        string
-	EditedFmt         string
-	ClearedFmt        string
-	UnknownFilterFmt  string
-	UnknownCmdFmt     string
-	NumRequired       string
-	InvalidNumFmt     string
-	InvalidRangeFmt   string
-	UsageAdd          string
-	UsageEdit         string
-	PriorityErr       string
-	PriorityNeeded    string
-	SaveFailedFmt     string
-	ErrLockedFmt      string
-	ErrNoTasks        string
-	ErrFileEmpty      string
-	ErrFilterConflict string
-	ErrExternalChange string
-	DueToday          string
-	DueTomorrow       string
-	DueWeek           string
-	DueNone           string
-	DueLabel          string
-	DueCustom         string
-	DueCustomPrompt   string
-	DueCustomHint     string
-	StatusLabel       string
-	CreatedLabel      string
-	Months            [12]string
-	Weekdays          [7]string
-	CalendarTitle     string
-	CalendarEmpty     string
-	CalendarHint      string
-	PALCalendar       string
-	InvalidDueFmt     string
+	Modes                   [8]string
+	PriorityNames           [4]string
+	FilterMsgs              [8]string
+	Usage                   string
+	NoTasks                 string
+	ListEmptyFilter         string
+	AddedFmt                string
+	DoneVerb                string
+	ReopenedVerb            string
+	DeletedFmt              string
+	EditedFmt               string
+	ClearedFmt              string
+	UnknownFilterFmt        string
+	UnknownCmdFmt           string
+	NumRequired             string
+	InvalidNumFmt           string
+	InvalidRangeFmt         string
+	UsageAdd                string
+	UsageEdit               string
+	PriorityErr             string
+	PriorityNeeded          string
+	SaveFailedFmt           string
+	ErrLockedFmt            string
+	ErrNoTasks              string
+	ErrFileEmpty            string
+	ErrFilterConflict       string
+	ErrExternalChange       string
+	DueToday                string
+	DueTomorrow             string
+	CountdownTodayFmt       string
+	CountdownTomorrowFmt    string
+	CountdownDaysFmt        string
+	CountdownOverdueDayFmt  string
+	CountdownOverdueDaysFmt string
+	DueWeek                 string
+	DueNone                 string
+	DueLabel                string
+	DueCustom               string
+	DueCustomPrompt         string
+	DueCustomHint           string
+	StatusLabel             string
+	CreatedLabel            string
+	Months                  [12]string
+	Weekdays                [7]string
+	CalendarTitle           string
+	CalendarEmpty           string
+	CalendarHint            string
+	PALCalendar             string
+	InvalidDueFmt           string
 
 	// App mesajları
 	MsgDone            string
@@ -189,56 +194,61 @@ Kullanım:
 Numaralar 'todo list' çıktısındaki sıradır.
 Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değişir)
 `,
-	NoTasks:           "Görev yok. Eklemek için:  todo add \"ilk görev\"",
-	ListEmptyFilter:   "Bu filtrede görev yok.",
-	AddedFmt:          "Eklendi [%d]: %s",
-	DoneVerb:          "Bitti",
-	ReopenedVerb:      "Geri alındı",
-	DeletedFmt:        "Silindi [%d]: %s",
-	EditedFmt:         "Güncellendi [%d]: %s",
-	ClearedFmt:        "%d bitmiş görev temizlendi.",
-	UnknownFilterFmt:  "Bilinmeyen filtre: %s (all|active|done)",
-	UnknownCmdFmt:     "Bilinmeyen komut: %s",
-	NumRequired:       "Numara gerekli (bkz. todo list)",
-	InvalidNumFmt:     "Geçersiz numara: %s",
-	InvalidRangeFmt:   "Hata: geçersiz numara: %s (1-%d arası olmalı, bkz. `todo list`)",
-	UsageAdd:          "Kullanım: todo add \"görev metni\"",
-	UsageEdit:         "Kullanım: todo edit NO \"yeni metin\"",
-	PriorityErr:       "Öncelik 0-3 arası olmalı: -p 1|2|3",
-	PriorityNeeded:    "Öncelik gerekli: -p 1|2|3",
-	SaveFailedFmt:     "Kaydedilemedi: %v",
-	ErrLockedFmt:      "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
-	ErrNoTasks:        "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
-	ErrFileEmpty:      "Dosya yolu boş olamaz (--file=...).",
-	ErrFilterConflict: "Filtre birden çok kez verilemez: %s",
-	ErrExternalChange: "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
-	SidebarShown:      "Sol panel gösteriliyor",
-	SidebarHidden:     "Sol panel gizlendi (\\ ile aç)",
-	PALSidebar:        "Sol paneli aç/kapat",
-	PALTrouble:        "Sorun listesi (Trouble)",
-	TroubleTitle:      "Sorun Listesi",
-	TroubleOverdue:    "Gecikmiş görevler",
-	TroubleHigh:       "Yüksek öncelikli",
-	TroubleUndated:    "Tarihsiz görevler",
-	TroubleEmpty:      "Sorun yok",
-	TroubleHint:       "j/k gez · Enter göreve git · Esc kapat",
-	DueToday:          "bugün",
-	DueTomorrow:       "yarın",
-	DueWeek:           "Haftaya",
-	DueNone:           "Yok",
-	DueLabel:          "Son tarih: ",
-	DueCustom:         "Tarih yaz…",
-	DueCustomPrompt:   "Tarih (2026-12-31): ",
-	DueCustomHint:     "Enter: onayla · Esc: vazgeç",
-	StatusLabel:       "Durum",
-	CreatedLabel:      "Oluşturulma",
-	Months:            [12]string{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"},
-	Weekdays:          [7]string{"Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"},
-	CalendarTitle:     "Takvim",
-	CalendarEmpty:     "Bu güne görev yok",
-	CalendarHint:      "←/→ gün · h/l ay · j/k hafta · Enter görevler · Esc kapat",
-	PALCalendar:       "Takvimi aç",
-	InvalidDueFmt:     "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
+	NoTasks:                 "Görev yok. Eklemek için:  todo add \"ilk görev\"",
+	ListEmptyFilter:         "Bu filtrede görev yok.",
+	AddedFmt:                "Eklendi [%d]: %s",
+	DoneVerb:                "Bitti",
+	ReopenedVerb:            "Geri alındı",
+	DeletedFmt:              "Silindi [%d]: %s",
+	EditedFmt:               "Güncellendi [%d]: %s",
+	ClearedFmt:              "%d bitmiş görev temizlendi.",
+	UnknownFilterFmt:        "Bilinmeyen filtre: %s (all|active|done)",
+	UnknownCmdFmt:           "Bilinmeyen komut: %s",
+	NumRequired:             "Numara gerekli (bkz. todo list)",
+	InvalidNumFmt:           "Geçersiz numara: %s",
+	InvalidRangeFmt:         "Hata: geçersiz numara: %s (1-%d arası olmalı, bkz. `todo list`)",
+	UsageAdd:                "Kullanım: todo add \"görev metni\"",
+	UsageEdit:               "Kullanım: todo edit NO \"yeni metin\"",
+	PriorityErr:             "Öncelik 0-3 arası olmalı: -p 1|2|3",
+	PriorityNeeded:          "Öncelik gerekli: -p 1|2|3",
+	SaveFailedFmt:           "Kaydedilemedi: %v",
+	ErrLockedFmt:            "todo başka bir terminalde açık ve kilitli (%v). Önce onu kapat.",
+	ErrNoTasks:              "Hiç görev yok; önce 'todo add ...' ile görev ekle.",
+	ErrFileEmpty:            "Dosya yolu boş olamaz (--file=...).",
+	ErrFilterConflict:       "Filtre birden çok kez verilemez: %s",
+	ErrExternalChange:       "dosya başka bir program tarafından değiştirildi (veriler yeniden yüklendi)",
+	SidebarShown:            "Sol panel gösteriliyor",
+	SidebarHidden:           "Sol panel gizlendi (\\ ile aç)",
+	PALSidebar:              "Sol paneli aç/kapat",
+	PALTrouble:              "Sorun listesi (Trouble)",
+	TroubleTitle:            "Sorun Listesi",
+	TroubleOverdue:          "Gecikmiş görevler",
+	TroubleHigh:             "Yüksek öncelikli",
+	TroubleUndated:          "Tarihsiz görevler",
+	TroubleEmpty:            "Sorun yok",
+	TroubleHint:             "j/k gez · Enter göreve git · Esc kapat",
+	DueToday:                "bugün",
+	DueTomorrow:             "yarın",
+	CountdownTodayFmt:       "En yakın son tarih: %s — bugün",
+	CountdownTomorrowFmt:    "En yakın son tarih: %s — yarın",
+	CountdownDaysFmt:        "En yakın son tarih: %s — %d gün kaldı",
+	CountdownOverdueDayFmt:  "En yakın son tarih: %s — %d gün gecikti",
+	CountdownOverdueDaysFmt: "En yakın son tarih: %s — %d gün gecikti",
+	DueWeek:                 "Haftaya",
+	DueNone:                 "Yok",
+	DueLabel:                "Son tarih: ",
+	DueCustom:               "Tarih yaz…",
+	DueCustomPrompt:         "Tarih (2026-12-31): ",
+	DueCustomHint:           "Enter: onayla · Esc: vazgeç",
+	StatusLabel:             "Durum",
+	CreatedLabel:            "Oluşturulma",
+	Months:                  [12]string{"Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"},
+	Weekdays:                [7]string{"Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"},
+	CalendarTitle:           "Takvim",
+	CalendarEmpty:           "Bu güne görev yok",
+	CalendarHint:            "←/→ gün · h/l ay · j/k hafta · Enter görevler · Esc kapat",
+	PALCalendar:             "Takvimi aç",
+	InvalidDueFmt:           "Geçersiz tarih: %s (today|tomorrow|YYYY-MM-DD olmalı)",
 
 	MsgDone:            "Tamamlandı ✓",
 	MsgReopened:        "Geri alındı",
@@ -384,56 +394,61 @@ Usage:
 Numbers refer to 'todo list' output order.
 Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file)
 `,
-	NoTasks:           "No tasks. Add one with:  todo add \"first task\"",
-	ListEmptyFilter:   "No tasks in this filter.",
-	AddedFmt:          "Added [%d]: %s",
-	DoneVerb:          "Done",
-	ReopenedVerb:      "Reopened",
-	DeletedFmt:        "Deleted [%d]: %s",
-	EditedFmt:         "Updated [%d]: %s",
-	ClearedFmt:        "Cleared %d completed task(s).",
-	UnknownFilterFmt:  "Unknown filter: %s (all|active|done)",
-	UnknownCmdFmt:     "Unknown command: %s",
-	NumRequired:       "Task number required (see todo list)",
-	InvalidNumFmt:     "Invalid number: %s",
-	InvalidRangeFmt:   "Error: invalid number: %s (must be 1-%d, see `todo list`)",
-	UsageAdd:          "Usage: todo add \"task text\"",
-	UsageEdit:         "Usage: todo edit NO \"new text\"",
-	PriorityErr:       "Priority must be 0-3: -p 1|2|3",
-	PriorityNeeded:    "Priority value required: -p 1|2|3",
-	SaveFailedFmt:     "Could not save: %v",
-	ErrLockedFmt:      "todo is locked by another terminal (%v). Close it first.",
-	ErrNoTasks:        "No tasks yet; add one with 'todo add ...' first.",
-	ErrFileEmpty:      "File path must not be empty (--file=...).",
-	ErrFilterConflict: "Filter specified multiple times: %s",
-	ErrExternalChange: "file was changed by another program (data reloaded)",
-	SidebarShown:      "Sidebar shown",
-	SidebarHidden:     "Sidebar hidden (\\ to open)",
-	PALSidebar:        "Toggle sidebar",
-	PALTrouble:        "Trouble list",
-	TroubleTitle:      "Trouble List",
-	TroubleOverdue:    "Overdue tasks",
-	TroubleHigh:       "High priority",
-	TroubleUndated:    "Undated tasks",
-	TroubleEmpty:      "No problems",
-	TroubleHint:       "j/k move · Enter jump · Esc close",
-	DueToday:          "today",
-	DueTomorrow:       "tomorrow",
-	DueWeek:           "In a week",
-	DueNone:           "None",
-	DueLabel:          "Due: ",
-	DueCustom:         "Custom date…",
-	DueCustomPrompt:   "Date (2026-12-31): ",
-	DueCustomHint:     "Enter: confirm · Esc: cancel",
-	StatusLabel:       "Status",
-	CreatedLabel:      "Created",
-	Months:            [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
-	Weekdays:          [7]string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"},
-	CalendarTitle:     "Calendar",
-	CalendarEmpty:     "No tasks this day",
-	CalendarHint:      "←/→ day · h/l month · j/k week · Enter tasks · Esc close",
-	PALCalendar:       "Open calendar",
-	InvalidDueFmt:     "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
+	NoTasks:                 "No tasks. Add one with:  todo add \"first task\"",
+	ListEmptyFilter:         "No tasks in this filter.",
+	AddedFmt:                "Added [%d]: %s",
+	DoneVerb:                "Done",
+	ReopenedVerb:            "Reopened",
+	DeletedFmt:              "Deleted [%d]: %s",
+	EditedFmt:               "Updated [%d]: %s",
+	ClearedFmt:              "Cleared %d completed task(s).",
+	UnknownFilterFmt:        "Unknown filter: %s (all|active|done)",
+	UnknownCmdFmt:           "Unknown command: %s",
+	NumRequired:             "Task number required (see todo list)",
+	InvalidNumFmt:           "Invalid number: %s",
+	InvalidRangeFmt:         "Error: invalid number: %s (must be 1-%d, see `todo list`)",
+	UsageAdd:                "Usage: todo add \"task text\"",
+	UsageEdit:               "Usage: todo edit NO \"new text\"",
+	PriorityErr:             "Priority must be 0-3: -p 1|2|3",
+	PriorityNeeded:          "Priority value required: -p 1|2|3",
+	SaveFailedFmt:           "Could not save: %v",
+	ErrLockedFmt:            "todo is locked by another terminal (%v). Close it first.",
+	ErrNoTasks:              "No tasks yet; add one with 'todo add ...' first.",
+	ErrFileEmpty:            "File path must not be empty (--file=...).",
+	ErrFilterConflict:       "Filter specified multiple times: %s",
+	ErrExternalChange:       "file was changed by another program (data reloaded)",
+	SidebarShown:            "Sidebar shown",
+	SidebarHidden:           "Sidebar hidden (\\ to open)",
+	PALSidebar:              "Toggle sidebar",
+	PALTrouble:              "Trouble list",
+	TroubleTitle:            "Trouble List",
+	TroubleOverdue:          "Overdue tasks",
+	TroubleHigh:             "High priority",
+	TroubleUndated:          "Undated tasks",
+	TroubleEmpty:            "No problems",
+	TroubleHint:             "j/k move · Enter jump · Esc close",
+	DueToday:                "today",
+	DueTomorrow:             "tomorrow",
+	CountdownTodayFmt:       "Nearest due date: %s — today",
+	CountdownTomorrowFmt:    "Nearest due date: %s — tomorrow",
+	CountdownDaysFmt:        "Nearest due date: %s — %d days left",
+	CountdownOverdueDayFmt:  "Nearest due date: %s — %d day overdue",
+	CountdownOverdueDaysFmt: "Nearest due date: %s — %d days overdue",
+	DueWeek:                 "In a week",
+	DueNone:                 "None",
+	DueLabel:                "Due: ",
+	DueCustom:               "Custom date…",
+	DueCustomPrompt:         "Date (2026-12-31): ",
+	DueCustomHint:           "Enter: confirm · Esc: cancel",
+	StatusLabel:             "Status",
+	CreatedLabel:            "Created",
+	Months:                  [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+	Weekdays:                [7]string{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"},
+	CalendarTitle:           "Calendar",
+	CalendarEmpty:           "No tasks this day",
+	CalendarHint:            "←/→ day · h/l month · j/k week · Enter tasks · Esc close",
+	PALCalendar:             "Open calendar",
+	InvalidDueFmt:           "Invalid date: %s (today|tomorrow|YYYY-MM-DD expected)",
 
 	MsgDone:            "Completed ✓",
 	MsgReopened:        "Reopened",

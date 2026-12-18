@@ -726,3 +726,29 @@ func TestDashboardMenuYMatchesDrawnMenu(t *testing.T) {
 		t.Fatalf("menuY=%d satırı ilk menü öğesini (Görevleri aç) içermeliydi, satır=%q", menuY, lines[menuY])
 	}
 }
+
+func TestDashboardCountdown(t *testing.T) {
+	mk := func(tasks []store.Task) *todoapp.App {
+		s := tempStore(t)
+		s.Tasks = tasks
+		s.Save()
+		return todoapp.NewApp(s)
+	}
+	yesterday := time.Now().AddDate(0, 0, -2).Format("2006-01-02")
+	a := mk([]store.Task{{Text: "gecikmiş iş", Due: yesterday}})
+	out := render(a, 110, 28)
+	if !strings.Contains(out, "gecikmiş iş") || !strings.Contains(out, "2 gün gecikti") {
+		t.Fatalf("gecikme sayacı görünmeliydi:\n%s", out)
+	}
+	in3 := time.Now().AddDate(0, 0, 3).Format("2006-01-02")
+	a = mk([]store.Task{{Text: "gelecek iş", Due: in3}})
+	out = render(a, 110, 28)
+	if !strings.Contains(out, "3 gün kaldı") {
+		t.Fatalf("kalan gün sayacı görünmeliydi:\n%s", out)
+	}
+	a = mk([]store.Task{{Text: "tarihsiz iş"}})
+	out = render(a, 110, 28)
+	if strings.Contains(out, "En yakın son tarih") {
+		t.Fatal("tarihli görev yokken sayaç satırı olmamalıydı")
+	}
+}
