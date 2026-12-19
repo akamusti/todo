@@ -164,14 +164,16 @@ type Strings struct {
 	PALQuit      string
 
 	// Ayarlar
-	SettingsTitle string
-	SettingLang   string
-	SettingTheme  string
-	SettingClose  string
-	SettingsHint  string
-	ThemeNight    string
-	ThemeDay      string
-	SavedMsg      string
+	SettingsTitle   string
+	SettingLang     string
+	SettingTheme    string
+	SettingTerminal string
+	TerminalAuto    string
+	SettingClose    string
+	SettingsHint    string
+	ThemeNight      string
+	ThemeDay        string
+	SavedMsg        string
 }
 
 var trStrings = Strings{
@@ -364,14 +366,16 @@ Veri: ~/.local/share/todo-terminal/todos.json (TODO_FILE veya --file ile değiş
 	PALDashboard: "Başlangıç ekranı (dashboard)",
 	PALQuit:      "Çıkış",
 
-	SettingsTitle: "Ayarlar",
-	SettingLang:   "Dil",
-	SettingTheme:  "Tema",
-	SettingClose:  "Kapat",
-	SettingsHint:  "Enter / ← / → değiştir · Esc kapat",
-	ThemeNight:    "Tokyonight Night",
-	ThemeDay:      "Tokyonight Day",
-	SavedMsg:      "Ayarlar kaydedildi",
+	SettingsTitle:   "Ayarlar",
+	SettingLang:     "Dil",
+	SettingTheme:    "Tema",
+	SettingTerminal: "Terminal",
+	TerminalAuto:    "Otomatik",
+	SettingClose:    "Kapat",
+	SettingsHint:    "Enter / ← / → değiştir · Esc kapat",
+	ThemeNight:      "Tokyonight Night",
+	ThemeDay:        "Tokyonight Day",
+	SavedMsg:        "Ayarlar kaydedildi",
 }
 
 var enStrings = Strings{
@@ -564,14 +568,16 @@ Data: ~/.local/share/todo-terminal/todos.json (override with TODO_FILE or --file
 	PALDashboard: "Start screen (dashboard)",
 	PALQuit:      "Quit",
 
-	SettingsTitle: "Settings",
-	SettingLang:   "Language",
-	SettingTheme:  "Theme",
-	SettingClose:  "Close",
-	SettingsHint:  "Enter / ← / → change · Esc close",
-	ThemeNight:    "Tokyonight Night",
-	ThemeDay:      "Tokyonight Day",
-	SavedMsg:      "Settings saved",
+	SettingsTitle:   "Settings",
+	SettingLang:     "Language",
+	SettingTheme:    "Theme",
+	SettingTerminal: "Terminal",
+	TerminalAuto:    "Auto",
+	SettingClose:    "Close",
+	SettingsHint:    "Enter / ← / → change · Esc close",
+	ThemeNight:      "Tokyonight Night",
+	ThemeDay:        "Tokyonight Day",
+	SavedMsg:        "Settings saved",
 }
 
 // Aktif dil tablosu

@@ -1,6 +1,6 @@
 #!/bin/sh
 # todo-launch: masaüstü simgesinden tıklanınca uygun terminali bulup `todo`yu açar.
-# Öncelik: $TERMINAL ortam değişkeni, sonra kurulu terminaller sırayla denenir.
+# Öncelik: Todo ayarlarında seçili terminal > $TERMINAL > kurulu terminaller sırayla.
 set -e
 
 # `todo` komutunu bul (önce kurulu olduğu ~/.local/bin, yoksa PATH)
@@ -40,6 +40,16 @@ launch_with() {
             exec "$_bin" "$@" -e "$cmd" ;;
     esac
 }
+
+# 0) Todo ayarlarında seçili terminal (varsa) — en yüksek öncelik
+cfg_file=${TODO_CONFIG_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/todo-terminal/config.json}
+cfg_term=""
+if [ -f "$cfg_file" ]; then
+    cfg_term=$(sed -n 's/.*"terminal"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$cfg_file" | head -n 1)
+fi
+if [ -n "$cfg_term" ] && command -v "$cfg_term" >/dev/null 2>&1; then
+    launch_with "$cfg_term"
+fi
 
 # 1) $TERMINAL tanımlıysa onu kullan (varsa; yoksa algılamaya düş)
 if [ -n "${TERMINAL:-}" ]; then

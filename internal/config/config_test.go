@@ -82,3 +82,21 @@ func TestLoadSidebarPreference(t *testing.T) {
 		t.Fatalf("alan yokken nil olmalıydı: %+v", c.Sidebar)
 	}
 }
+
+func TestLoadSaveTerminal(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(p, []byte(`{"lang":"tr","theme":"night","terminal":"kitty"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TODO_CONFIG_FILE", p)
+	if c := Load(); c.Terminal != "kitty" {
+		t.Fatalf("terminal tercihi okunmalıydı: %+v", c)
+	}
+	Current.Terminal = "alacritty"
+	if err := Save(); err != nil {
+		t.Fatal(err)
+	}
+	if c := Load(); c.Terminal != "alacritty" {
+		t.Fatalf("terminal tercihi kaydedilmeliydi: %+v", c)
+	}
+}

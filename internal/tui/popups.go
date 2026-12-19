@@ -447,9 +447,14 @@ func drawSettingsFloat(c *canvas, app *todoapp.App, w, h int) {
 	if os.Getenv("NO_COLOR") != "" {
 		themeName += " (NO_COLOR)" // renkler kapalıyken tema değişimi görünmez; açıkça belirt
 	}
+	termLabel := i18n.S.TerminalAuto
+	if config.Current.Terminal != "" {
+		termLabel = config.Current.Terminal
+	}
 	rows := [][2]string{
 		{i18n.S.SettingLang, langName},
 		{i18n.S.SettingTheme, themeName},
+		{i18n.S.SettingTerminal, termLabel},
 		{i18n.S.SettingClose, ""},
 	}
 	for i, r := range rows {

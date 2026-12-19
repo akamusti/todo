@@ -13,9 +13,10 @@ import (
 // TODO_CONFIG_FILE ile yolu, TODO_LANG ile dili geçici olarak değiştirebilirsin.
 
 type Config struct {
-	Lang    string `json:"lang"`
-	Theme   string `json:"theme"`             // "night" | "day"
-	Sidebar *bool  `json:"sidebar,omitempty"` // nil = açık (varsayılan)
+	Lang     string `json:"lang"`
+	Theme    string `json:"theme"` // "night" | "day"
+	Terminal string `json:"terminal,omitempty"`
+	Sidebar  *bool  `json:"sidebar,omitempty"` // nil = açık (varsayılan)
 }
 
 var Current Config
@@ -54,6 +55,9 @@ func Load() Config {
 			if raw.Sidebar != nil {
 				c.Sidebar = raw.Sidebar
 			}
+			if v := strings.TrimSpace(raw.Terminal); v != "" {
+				c.Terminal = v
+			}
 		}
 	}
 	// Not: TODO_LANG buraya bilerek uygulanmıyor; kayıtlı tercih korunur.
@@ -62,7 +66,7 @@ func Load() Config {
 }
 
 func Save() error {
-	c := Config{Lang: Current.Lang, Theme: Current.Theme, Sidebar: Current.Sidebar}
+	c := Config{Lang: Current.Lang, Theme: Current.Theme, Terminal: Current.Terminal, Sidebar: Current.Sidebar}
 	if c.Lang != "en" && c.Lang != "tr" {
 		c.Lang = i18n.LangCode() // henüz tercih yoksa görünen dili yaz
 	}

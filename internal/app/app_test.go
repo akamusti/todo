@@ -6,6 +6,7 @@ import (
 	"github.com/akamusti/todo/internal/store"
 	"github.com/akamusti/todo/internal/theme"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -1163,5 +1164,40 @@ func TestCalendarTabViaCycleInitializesDate(t *testing.T) {
 	tomorrowStr := time.Now().AddDate(0, 0, 1).Format("2006-01-02")
 	if a3.CalDate.Format("2006-01-02") != tomorrowStr {
 		t.Fatalf("sıfır CalDate + sağ ok yarın olmalıydı: %v", a3.CalDate)
+	}
+}
+
+func TestSettingsTerminalCycle(t *testing.T) {
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("TODO_CONFIG_FILE", cfgPath)
+	defer func() {
+		config.Current = config.Config{Lang: "tr", Theme: "night"}
+		i18n.SetLang("tr")
+		theme.SetTheme("night")
+	}()
+	config.Current = config.Load()
+
+	s := tempStore(t)
+	a := NewApp(s)
+	a.Dashboard = false
+	a.OpenSettings()
+	a.SettingsIndex = 2 // Terminal satırı
+	a.HandleKey(Key{Type: KeyEnter})
+	if config.Current.Terminal == "" {
+		t.Fatal("ilk seçimde kurulu bir terminal seçilmeliydi (boş=Otomatik)")
+	}
+	if _, err := exec.LookPath(config.Current.Terminal); err != nil {
+		t.Fatalf("seçilen terminal kurulu olmalıydı: %q err=%v", config.Current.Terminal, err)
+	}
+	data, err := os.ReadFile(cfgPath)
+	if err != nil || !strings.Contains(string(data), `"terminal": "`+config.Current.Terminal+`"`) {
+		t.Fatalf("seçim config'e yazılmalıydı: %q err=%v", data, err)
+	}
+	// Döngü sonunda tekrar Otomatik'e dönmeli
+	for i := 0; i < 20 && config.Current.Terminal != ""; i++ {
+		a.HandleKey(Key{Type: KeyEnter})
+	}
+	if config.Current.Terminal != "" {
+		t.Fatalf("döngü Otomatik'e dönmeliydi, terminal=%q", config.Current.Terminal)
 	}
 }

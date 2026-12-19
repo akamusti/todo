@@ -5,6 +5,7 @@ import (
 	"github.com/akamusti/todo/internal/config"
 	"github.com/akamusti/todo/internal/i18n"
 	"github.com/akamusti/todo/internal/theme"
+	"os/exec"
 )
 
 // Ayarlar menüsü: dil (TR/EN) + tema (Night/Day), seçimler config dosyasına kaydedilir.
@@ -15,7 +16,7 @@ func (a *App) OpenSettings() {
 }
 
 func (a *App) HandleSettingsKey(k Key) {
-	n := 3 // Dil, Tema, Kapat
+	n := 4 // Dil, Tema, Terminal, Kapat
 	switch {
 	case k.Type == KeyEsc || k.Type == KeyCtrlC || (k.Type == KeyRune && k.Rune == 'q'):
 		a.ShowSettings = false
@@ -50,7 +51,22 @@ func (a *App) HandleSettingsKey(k Key) {
 			} else {
 				a.Say(i18n.S.SavedMsg)
 			}
-		case 2:
+		case 2: // terminal değiştir (Otomatik -> kurulu terminaller döngüsü)
+			opts := terminalOptions()
+			cur := -1
+			for i, o := range opts {
+				if o == config.Current.Terminal {
+					cur = i
+					break
+				}
+			}
+			config.Current.Terminal = opts[(cur+1)%len(opts)]
+			if err := config.Save(); err != nil {
+				a.Say(fmt.Sprintf(i18n.S.SaveFailedFmt, err))
+			} else {
+				a.Say(i18n.S.SavedMsg)
+			}
+		case 3:
 			a.ShowSettings = false
 		}
 	}
@@ -70,4 +86,20 @@ func (a *App) toggleSidebar() {
 	} else {
 		a.Say(i18n.S.SidebarHidden)
 	}
+}
+
+var terminalCandidates = []string{
+	"kitty", "alacritty", "wezterm", "gnome-terminal", "kgx", "konsole",
+	"xfce4-terminal", "mate-terminal", "foot", "st", "xterm", "x-terminal-emulator",
+}
+
+// terminalOptions: "" (Otomatik) + PATH'te bulunan terminaller.
+func terminalOptions() []string {
+	opts := []string{""}
+	for _, name := range terminalCandidates {
+		if _, err := exec.LookPath(name); err == nil {
+			opts = append(opts, name)
+		}
+	}
+	return opts
 }
