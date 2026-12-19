@@ -41,6 +41,14 @@ cp ./todo-launch "$HOME/.local/bin/todo-launch"
 chmod +x "$HOME/.local/bin/todo-launch"
 mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
 cp ./assets/todo.svg "$HOME/.local/share/icons/hicolor/scalable/apps/todo.svg"
+# PNG boyutları + index.theme (yoksa oluştur) — ikonun temada bulunması için şart
+for sz in 48 128 256; do
+    mkdir -p "$HOME/.local/share/icons/hicolor/${sz}x${sz}/apps"
+    cp "./assets/todo-${sz}.png" "$HOME/.local/share/icons/hicolor/${sz}x${sz}/apps/todo.png"
+done
+if [ ! -f "$HOME/.local/share/icons/hicolor/index.theme" ]; then
+    cp ./assets/hicolor/index.theme "$HOME/.local/share/icons/hicolor/index.theme"
+fi
 cat > "$HOME/.local/share/applications/todo.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -56,7 +64,13 @@ StartupWMClass=todo
 StartupNotify=true
 EOF
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+    gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+# Masaüstüne de simge koy (varsa)
+desk_dir=$(xdg-user-dir DESKTOP 2>/dev/null || true)
+if [ -n "$desk_dir" ] && [ -d "$desk_dir" ]; then
+    cp "$HOME/.local/share/applications/todo.desktop" "$desk_dir/todo.desktop"
+    chmod +x "$desk_dir/todo.desktop"
 fi
 echo "Masaüstü simgesi kuruldu: uygulamalar menüsünden todo'yu dock'a/görev çubuğuna sabitleyebilirsin"
 
