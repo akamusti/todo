@@ -91,6 +91,7 @@ FİLTRE       │  1 ☐ * Neovim kısayollarını dene: j / k / gg / G · bugü
 - **Safe data handling** — atomic saves, session lock against concurrent instances,
   external-change detection, `.bak` backup of corrupted files, symlink preservation
 - **Single static binary** — no runtime dependencies; tasks stored in a plain JSON file
+- **Dock launcher** — a taskbar/dock icon that opens the TUI in whichever terminal you use (auto-detected)
 
 ## Requirements
 
@@ -138,6 +139,20 @@ todo list         # first run seeds a few example tasks
 todo              # open the interface
 ```
 
+### Desktop launcher (dock/taskbar icon)
+
+`install.sh` also installs a desktop launcher (`todo-launch` + icon + `.desktop` entry).
+It picks your terminal automatically — `$TERMINAL` if set, otherwise the first of
+kitty, alacritty, wezterm, gnome-terminal, kgx, konsole, xfce4-terminal, mate-terminal,
+foot, st, xterm that is installed — so the icon works regardless of your terminal Setup:
+
+- **GNOME:** open Activities, search "todo", right-click the icon → *Add to Favorites*
+- **KDE Plasma:** right-click the desktop launcher result → *Pin to Task Manager*
+- **Xfce/Cinnamon:** add it as a panel launcher pointing at `~/.local/bin/todo-launch`
+
+Clicking the icon opens `todo` in a new terminal window. If `todo` is already running,
+the session lock makes the new instance exit with a message — close the first window first.
+
 ### Manual installation (without the script)
 
 ```bash
@@ -166,6 +181,9 @@ git pull
 
 ```bash
 rm ~/.local/bin/todo                 # the command
+rm ~/.local/bin/todo-launch          # the launcher script
+rm ~/.local/share/applications/todo.desktop
+rm ~/.local/share/icons/hicolor/scalable/apps/todo.svg
 rm -rf ~/.local/share/todo-terminal  # your tasks (optional)
 rm -rf ~/.config/todo-terminal       # your settings (optional)
 rm -rf todo                          # the cloned folder (optional)
