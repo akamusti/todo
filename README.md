@@ -390,6 +390,9 @@ The UI is available in **Turkish and English**:
   otherwise a 256-color palette. With `NO_COLOR` set, colors are disabled;
   the settings row then shows a `(NO_COLOR)` marker.
 - The sidebar visibility (`\`) is likewise remembered in the same config file.
+- **Terminal** — choose which terminal the dock/taskbar icon launches (Auto-detect, or a specific
+  installed terminal such as kitty/alacritty/wezterm). Saved as `"terminal"` in the config;
+  the launcher prefers this choice over `$TERMINAL`, then falls back to auto-detection.
 
 ## Data storage and privacy
 
