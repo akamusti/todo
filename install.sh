@@ -36,6 +36,30 @@ cp ./todo "$HOME/.local/bin/todo"
 chmod +x "$HOME/.local/bin/todo"
 echo "Kuruldu: ~/.local/bin/todo"
 
+# 3b) Masaüstü başlatıcı (görev çubuğu/dock simgesi) — tüm terminallerde çalışır
+cp ./todo-launch "$HOME/.local/bin/todo-launch"
+chmod +x "$HOME/.local/bin/todo-launch"
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/scalable/apps"
+cp ./assets/todo.svg "$HOME/.local/share/icons/hicolor/scalable/apps/todo.svg"
+cat > "$HOME/.local/share/applications/todo.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=todo
+GenericName=Todo List
+Comment=Neovim tarzı terminal görev yöneticisi
+Exec=$HOME/.local/bin/todo-launch
+Icon=todo
+Terminal=false
+Categories=Utility;Office;Productivity;
+Keywords=todo;tasks;planner;görev;
+StartupWMClass=todo
+StartupNotify=true
+EOF
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+echo "Masaüstü simgesi kuruldu: uygulamalar menüsünden todo'yu dock'a/görev çubuğuna sabitleyebilirsin"
+
 # 4) ~/.local/bin PATH'te değilse uyar (komut bulunamazsa sebebi budur)
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;

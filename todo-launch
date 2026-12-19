@@ -1,0 +1,63 @@
+#!/bin/sh
+# todo-launch: masaüstü simgesinden tıklanınca uygun terminali bulup `todo`yu açar.
+# Öncelik: $TERMINAL ortam değişkeni, sonra kurulu terminaller sırayla denenir.
+set -e
+
+# `todo` komutunu bul (önce kurulu olduğu ~/.local/bin, yoksa PATH)
+if [ -x "$HOME/.local/bin/todo" ]; then
+    cmd="$HOME/.local/bin/todo"
+elif command -v todo >/dev/null 2>&1; then
+    cmd="todo"
+else
+    echo "todo-launch: 'todo' komutu bulunamadı. Önce ./install.sh çalıştırın." >&2
+    exit 1
+fi
+
+# launch_with <terminal-komutu> [ekstra argümanlar...]
+# Terminal sözdizimleri farklı olduğu için basename'e göre komut kurulur.
+launch_with() {
+    _bin=$1
+    shift
+    # shellcheck disable=SC2086
+    case "$(basename "$_bin")" in
+        kitty|foot)
+            exec "$_bin" "$@" "$cmd" ;;
+        alacritty)
+            exec alacritty "$@" -e "$cmd" ;;
+        wezterm)
+            exec "$_bin" "$@" start -- "$cmd" ;;
+        gnome-terminal|kgx)
+            exec "$_bin" "$@" -- "$cmd" ;;
+        konsole|xfce4-terminal|mate-terminal)
+            exec "$_bin" "$@" -e "$cmd" ;;
+        st)
+            exec st "$@" -t todo -e "$cmd" ;;
+        xterm)
+            exec xterm "$@" -T todo -e "$cmd" ;;
+        x-terminal-emulator)
+            exec x-terminal-emulator "$@" -e "$cmd" ;;
+        *)
+            exec "$_bin" "$@" -e "$cmd" ;;
+    esac
+}
+
+# 1) $TERMINAL tanımlıysa onu kullan (varsa; yoksa algılamaya düş)
+if [ -n "${TERMINAL:-}" ]; then
+    # shellcheck disable=SC2086
+    set -- $TERMINAL
+    if [ $# -gt 0 ] && command -v "$1" >/dev/null 2>&1; then
+        _bin=$1
+        shift
+        launch_with "$_bin" "$@"
+    fi
+fi
+
+# 2) Kurulu terminalleri sırayla dene
+for t in kitty alacritty wezterm gnome-terminal kgx konsole xfce4-terminal mate-terminal foot st xterm x-terminal-emulator; do
+    if command -v "$t" >/dev/null 2>&1; then
+        launch_with "$t"
+    fi
+done
+
+echo "todo-launch: uygun terminal bulunamadı (kitty/alacritty/wezterm/gnome-terminal/konsole/foot/st/xterm kurulu değil)" >&2
+exit 1
